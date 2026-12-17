@@ -1,0 +1,1 @@
+const fs=require('node:fs');const p=__dirname+'/';fs.writeFileSync(p+'index.html',fs.readFileSync(p+'index.template.html','utf8').replace('/*ENGINE*/',()=>fs.readFileSync(p+'engine.js','utf8')).replace('/*APP*/',()=>fs.readFileSync(p+'app.js','utf8')));
