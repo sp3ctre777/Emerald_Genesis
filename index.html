@@ -265,8 +265,8 @@ body:has(#worldScreen.monitor-focus) #lookLeft,body:has(#worldScreen.monitor-foc
 <div class="heading"><div><h2>World observatory</h2><p>Study the living systems behind the shared vision.</p></div><small>Local research preview</small></div><div class="room-props"><button class="globe" id="roomGlobe">◎ Globe</button><button class="scope" id="roomScope">⌕ Microscope</button><button id="roomChart">▥ Research terminal</button></div><div class="observatory-grid"><div class="panel"><h3>World map</h3><canvas id="overviewMap" class="map-preview" width="512" height="256" aria-label="Navigation map outside the simulation"></canvas><p class="worldnote">Select a region to move the world camera. The full map stays outside the observation window.</p><div class="stats" style="margin-top:12px"><div class="stat"><strong id="speciesCount">6</strong><small>Living species</small></div><div class="stat"><strong id="genCount">1</strong><small>Max wildlife generation</small></div></div><h3 style="margin-top:22px">Population history</h3><canvas id="chart" style="width:100%;height:160px" width="600" height="160" aria-label="Wildlife population history"></canvas></div><div class="panel"><h3>Species registry</h3><div id="speciesList"></div><div id="speciesDetail"></div><p class="worldnote">Wildlife traits reproduce with variation. Anatomy is a simplified procedural model; cells and organ-level evolution are future systems.</p></div></div>
 </section>
 </div></main>
-<footer class="footer"><span>Version 0.9.17 · Living characters · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
-<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.17</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. No external AI, shared server, human reproduction or first-person street view is implemented yet.</p></dialog>
+<footer class="footer"><span>Version 0.9.18 · Living motion · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
+<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.18</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. No external AI, shared server, human reproduction or first-person street view is implemented yet.</p></dialog>
 <dialog id="resetDialog"><h2>Start a new local timeline?</h2><p>This replaces the current browser save. Export the existing world first to keep its history.</p><div class="actions"><button id="confirmReset">Start new timeline</button><button id="cancelReset">Cancel</button></div></dialog>
 <dialog id="roomDialog"><h2 id="roomTitle"></h2><div id="roomBody"></div><div class="actions"><button id="roomClose">Close</button></div></dialog><div id="toast" class="toast hidden" role="status"></div>
 <script>/* Local, deterministic artificial-life prototype. No external services. */
@@ -458,17 +458,191 @@ function humanSprite(c,x,y,p,frame=0,seed=world.seed){
  if(a.stage==='mature'){r(-3,head+1,1,2,'#b1a99a');r(3,head+1,1,2,'#8d9185')}
  if(a.stage==='elder'){r(-2,head+4,1,1,sd);r(2,head+4,1,1,sd)}
 }
+// Visual movement is transient: the saved world stays authoritative and unchanged.
+const humanMotion=new Map(), humanMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+let humanMotionWorld=null,animationClock=0,lastAnimatedMap=-Infinity;
+const humanDirections=['E','SE','S','SW','W','NW','N','NE'];
+function humanDirection(dx,dy,fallback='S'){
+ return Math.hypot(dx,dy)<.001?fallback:humanDirections[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
+}
+function humanAction(p,hour){
+ const action=String(p.action||'').toLowerCase();
+ if(action.includes('resting'))return hour%24>=22||hour%24<6?'sleep':'sit';
+ if(action.includes('drinking'))return 'drink';
+ if(action.includes('eating'))return 'eat';
+ if(action.includes('gathering wood'))return 'wood';
+ if(action.includes('gathering stone'))return 'stone';
+ if(action.includes('gathering'))return 'gather';
+ if(action.includes('constructing'))return 'build';
+ if(action.includes('testing'))return 'craft';
+ if(action.includes('exchanging observations'))return 'talk';
+ return 'idle';
+}
+function ensureHumanMotion(){
+ if(humanMotionWorld!==world){humanMotionWorld=world;humanMotion.clear();lastAnimatedMap=-Infinity;}
+ const alive=new Set();
+ for(const p of world.humans){
+  if(!p.alive)continue;
+  alive.add(p.id);
+  if(!humanMotion.has(p.id))humanMotion.set(p.id,{fromX:p.x,fromY:p.y,toX:p.x,toY:p.y,start:animationClock,duration:0,dir:'S',action:humanAction(p,world.hour),actionStart:animationClock});
+ }
+ for(const id of humanMotion.keys())if(!alive.has(id))humanMotion.delete(id);
+}
+function sampleHumanMotion(m){
+ const t=m.duration?clamp((animationClock-m.start)/m.duration,0,1):1;
+ return {x:m.fromX+(m.toX-m.fromX)*t,y:m.fromY+(m.toY-m.fromY)*t,moving:t<1&&Math.hypot(m.toX-m.fromX,m.toY-m.fromY)>.025};
+}
+function commitHumanMotion(){
+ ensureHumanMotion();
+ for(const p of world.humans){
+  const m=humanMotion.get(p.id);if(!m)continue;
+  const prior=sampleHumanMotion(m),dx=p.x-m.toX,dy=p.y-m.toY;
+  const action=humanAction(p,world.hour);
+  if(action!==m.action){m.action=action;m.actionStart=animationClock;}
+  if(Math.hypot(dx,dy)>.001){
+   m.dir=humanDirection(dx,dy,m.dir);
+   m.fromX=prior.x;m.fromY=prior.y;m.toX=p.x;m.toY=p.y;m.start=animationClock;
+   m.duration=running&&!humanMotionPreference.matches?clamp(760/speed,32,760):0;
+  }
+  if(action==='talk'){
+   const partner=world.humans.find(q=>q.alive&&q.id!==p.id&&Math.hypot(q.x-p.x,q.y-p.y)<3);
+   if(partner)m.talkDir=humanDirection(partner.x-p.x,partner.y-p.y,m.dir);
+  }else m.talkDir=null;
+ }
+}
+function settleHumanMotion(){
+ ensureHumanMotion();
+ for(const m of humanMotion.values()){m.fromX=m.toX;m.fromY=m.toY;m.duration=0;}
+ dirty=true;
+}
+function humanVisualPose(p){
+ if(humanMotionWorld!==world||!humanMotion.has(p.id))ensureHumanMotion();
+ const m=humanMotion.get(p.id);
+ if(!m)return {x:p.x,y:p.y,dir:'S',action:'idle',frame:0,time:0,blink:false,breathe:false};
+ const a=sampleHumanMotion(m),still=humanMotionPreference.matches;
+ const moving=a.moving&&!still;
+ const time=still?0:Math.max(0,animationClock-Math.max(m.actionStart,m.start+m.duration));
+ const clock=still?0:animationClock+p.id*173;
+ const frame=still?0:moving?Math.floor(clock/Math.max(45,120/Math.sqrt(speed)))%4:Math.floor(time/180)%6;
+ return {x:still?p.x:a.x,y:still?p.y:a.y,dir:moving?m.dir:(m.talkDir||m.dir),action:moving?'walk':m.action,frame,time,blink:!still&&clock%4300<130,breathe:!still&&clock%3200>=2400};
+}
+// Draw original directional pixel sprites with stable colors, proportions and hairstyles.
+function animatedHumanSprite(c,x,y,p,pose,seed=world.seed){
+ const a=humanAppearance(p,seed),[sd,sk,sh]=a.skinColors,[cd,cl,ch]=a.clothColors;
+ const [hd,hc,hh]=a.stage==='elder'?['#6e7066','#aaa99a','#d8d5bb']:a.hairColors;
+ const youth=a.stage==='child'?3:a.stage==='teen'?1:0;
+ const {dir,action,frame,blink,breathe}=pose,side=dir==='E'||dir==='W',back=dir==='N'||dir==='NE'||dir==='NW',diagonal=dir.length===2;
+ const mirrored=dir.includes('W'),px=Math.round(x),py=Math.round(y);
+ const r=(dx,dy,w,h,col)=>rect(c,px+(mirrored?-dx-w+1:dx),py+dy,w,h,col);
+ const walking=action==='walk',sit=action==='sit',working=['wood','stone','build','craft','gather'].includes(action);
+ const eating=action==='eat'||action==='drink',talk=action==='talk',raised=frame%4===1||frame%4===2;
+ if(action==='sleep'){
+  // Horizontal sleeping silhouette with closed eyes and a subtle breathing chest.
+  r(-9,5,19,4,'#26372b55');r(-7,0,11,6,cd);r(-6,-1,9,6,cl);r(-5,-1,5,1,ch);
+  r(-9,1,4,2,'#736754');r(-9,4,4,2,'#504839');r(-10,1,2,2,'#35372d');r(-10,4,2,2,'#35372d');
+  r(3,-2,6,7,hd);r(3,-1,5,5,sk);r(6,-1,2,2,sh);r(7,1,1,1,'#362e29');r(3,-2,3,2,hc);r(3,-2,2,1,hh);
+  r(-2,1,5,2,sd);r(1,1,3,1,sk);if(breathe)r(-4,-2,4,1,ch);
+  if(a.style===3||a.style===4)r(2,-3,3,6,hc);
+  return;
+ }
+ const stride=walking?[0,2,0,-2][frame%4]:0;
+ const lift=walking&&(frame%2===0)||action==='idle'&&breathe?-1:0;
+ const crouch=sit?3:working&&!raised?1:0;
+ const top=youth+crouch+lift;
+ const head=-10+top,shoulder=-3+top,waist=3+youth+(sit?2:0);
+ const b=side?2:3+(a.build===1&&youth!==3?1:0);
+ const offset=side||diagonal?1:0, v=back?-1:1;
+ r(-5,8,11,2,'#26372b55');
+ // Feet plant in alternating stride poses rather than translating the entire body.
+ if(sit){r(-b,waist-1,b*2+1,2,'#534b3d');r(-b-1,waist+1,3,2,'#4c473c');r(b-1,waist+1,3,2,'#4c473c');}
+ else if(side){
+  r(-2,waist-1,2,Math.max(1,7-waist),'#45453a');r(-2+Math.min(0,stride),6,2+Math.abs(stride),1,'#45453a');r(-2+stride,7,3,1,'#35362e');
+  r(0,waist-1,2,Math.max(1,8-waist),'#756c56');r(Math.min(0,-stride),7,2+Math.abs(stride),1,'#756c56');r(-stride,8,3,1,'#34342c');
+ }else{
+  const sx=diagonal?stride:0,sy=diagonal?0:stride;
+  const f1=7+Math.round(sy*v/2),f2=7-Math.round(sy*v/2);
+  r(-2,waist,2,Math.max(1,f1-waist),'#534f40');r(1,waist,2,Math.max(1,f2-waist),'#464638');
+  if(sx){r(-2+Math.min(0,sx),f1-1,1+Math.abs(sx),1,'#807660');r(1+Math.min(0,-sx),f2-1,1+Math.abs(sx),1,'#585344');}
+  r(-3+sx,f1,3,1,'#34342c');r(1-sx,f2,3,1,'#34342c');
+ }
+ // Garment and arms, ordered to preserve the silhouette.
+ const bodyH=Math.max(3,waist-shoulder+1);
+ function arm(dx,swing,bright){
+  const ay=shoulder+1+Math.max(-1,swing),skin=bright?sk:sd;
+  r(dx,ay,2,2,bright?cl:cd);r(dx,ay+2,1,2,skin);r(dx+(bright?0:1),ay+3,1,1,skin);
+ }
+ if(side||back)arm(-b-1,-Math.sign(stride),false);
+ r(-b,shoulder+1,b*2+1,bodyH-1,cd);r(-b+1,shoulder,b*2-1,bodyH-1,cl);
+ r(-b+1,shoulder,side?1:2,bodyH-2,ch);r(-b,waist-1,b*2+1,1,'#66523b');
+ if(!back){r(offset,waist-1,1,1,'#c6a477');if(a.feature%2===1)r(-1,shoulder+2,1,2,cd);}
+ else {r(0,shoulder+1,1,bodyH-2,cd);r(-b+1,shoulder,2,1,ch);}
+ if(!side&&!back)arm(-b-1,-Math.sign(stride),true);
+ const swing=working||eating||talk?(raised?-2:1):Math.sign(stride);
+ arm(side?1:b,swing,true);
+ // Neck and head. Back-facing sprites deliberately show the hair, never the face.
+ r(-1+offset,head+6,3,2,sd);
+ const longHair=a.style===3||a.style===4;
+ if(longHair){r(-4+offset,head+1,9-(side?2:0),7,hd);r(-3+offset,head+2,2,5,hc);}
+ if(back){
+  r(-3+offset,head+1,7,5,hd);r(-2+offset,head,5,6,hc);
+  r(-2+offset,head+1,2,3,hh);if(diagonal)r(3+offset,head+3,1,2,sd);
+ }else if(side){
+  r(-2,head+1,6,5,sd);r(-1,head,5,6,sk);r(1,head+1,3,3,sh);r(4,head+3,1,2,sk);
+  r(-1,head+5,4,1,sd);r(2,head+3,1,1,blink?sd:'#332e29');r(3,head+5,1,1,sd);r(-2,head+1,2,4,hc);
+ }else{
+  r(-3+offset,head+1,7,5,sd);r(-2+offset,head,5,6,sk);r(-2+offset,head+1,2,3,sh);
+  r(-1+offset,head+6,3,1,sd);r(-3+offset,head+3,1,2,sk);r(3+offset,head+3,1,2,sd);
+  if(!diagonal)r(-1+offset,head+3,1,1,blink?sd:'#332e29');
+  r(1+offset,head+3,1,1,blink?sd:'#332e29');
+  r(offset,head+4,1,1,sd);r(-1+offset,head+5,2,1,a.feature===2?'#8b5744':sd);
+  if(a.feature===3&&p.sex==='man'&&youth===0){r(-2+offset,head+5,5,1,hc);r(-1+offset,head+6,3,1,hd);}
+ }
+ if(a.style===5){r(-2+offset,head-2,4,3,hd);r(-1+offset,head-2,2,1,hh);}
+ // Repeat the identity-specific haircut contour for each viewing direction.
+ r(-3+offset,head-1,7,2,hd);
+ if(a.style===0){r(-3+offset,head-1,7,2,hc);r(-2+offset,head-1,4,1,hh);}
+ else if(a.style===2){r(-3+offset,head-2,2,3,hc);r(offset,head-2,3,3,hc);r(-3+offset,head-2,1,1,hh);r(1+offset,head-2,2,1,hh);}
+ else if(a.style===5){r(-2+offset,head-1,3,1,hh);}
+ else {r(-2+offset,head-2,5,2,hc);r(-2+offset,head-2,3,1,hh);}
+ if(longHair){r(-3+offset,head+1,2,5,hc);if(!side)r(3+offset,head+1,1,5,hd);}
+ if(a.stage==='mature'){r(-3+offset,head+1,1,2,'#b1a99a');if(!side)r(3+offset,head+1,1,2,'#8d9185');}
+ if(breathe&&!walking&&!working&&!eating)r(-b+1,shoulder,2,1,ch);
+ // Activity props and hand gestures are visual-only; they reflect actual simulation actions.
+ const hx=b+1,hy=shoulder+(raised?0:3);
+ if(eating){
+  const food=action==='eat'?'#ad774b':'#91b9ba',fy=raised?head+4:shoulder+3;
+  r(2+offset,fy,3,2,action==='drink'?'#786d55':'#624835');r(2+offset,fy,2,1,food);r(1+offset,fy+1,1,2,sk);
+ }else if(action==='wood'||action==='build'){
+  r(hx,hy-2,1,5,'#856344');r(hx-1,hy-3,3,2,action==='wood'?'#9ca29a':'#ad8654');
+ }else if(action==='stone'||action==='craft'){
+  r(hx,hy,3,2,'#858e83');r(hx+1,hy-1,1,1,'#bec2ac');
+ }else if(action==='gather'){
+  r(hx,hy+1,2,2,'#698a53');r(hx+1,hy,1,1,'#d5b16d');
+ }else if(talk&&raised){
+  r(hx,hy-1,2,1,sk);r(hx+1,hy-2,1,1,sh);
+ }
+}
+function visualEntities(){
+ ensureHumanMotion();
+ return [...world.animals.map(a=>({a,t:'animal',x:a.x,y:a.y})),...world.humans.filter(a=>a.alive).map(a=>{const pose=humanVisualPose(a);return {a,t:'person',x:pose.x,y:pose.y,pose};})];
+}
+function drawVisualEntity(c,o,highlight=false){
+ const {a,t,x,y,pose}=o,px=x*tile,py=y*tile;
+ if(t==='person')animatedHumanSprite(c,px,py,a,pose);else animalSprite(c,px,py,a);
+ if(highlight&&selected?.id===a.id&&selected.type===t){c.strokeStyle='#ecdd9f';c.lineWidth=.8;const sleep=pose?.action==='sleep';c.strokeRect(Math.round(px)-(sleep?11:9),Math.round(py)-(sleep?5:13),sleep?23:19,sleep?16:24);}
+}
+
 function animalSprite(c,x,y,a){const s=species[a.species],n=Math.max(2,Math.min(6,Math.round(a.traits.size*3)));let dark=s.role==='predator'?'#684d42':'#756b47';rect(c,x-n,y+2,n*2+2,2,'#203b3166');rect(c,x-n,y-2,n*2,4,s.color);rect(c,x+n-1,y-4,3,4,s.color);rect(c,x+n+1,y-3,1,1,'#242a22');rect(c,x-n-2,y-2,2,1,dark);if(s.habitat==='water'){rect(c,x-n-2,y-3,2,4,s.color)}else for(let i=0;i<a.traits.limbs;i++){let lx=x-n+Math.round(i/(a.traits.limbs-1)*(n*2-1));rect(c,lx,y+2,1,2,dark)}if(s.role==='predator')rect(c,x+n,y-5,1,2,s.color)}
 function draw(){size();const b=bounds(),k=tile*zoom;ctx.imageSmoothingEnabled=false;ctx.fillStyle='#263f31';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(zoom,zoom);ctx.translate(-b.l*tile,-b.t*tile);ctx.drawImage(terrainCanvas,0,0);drawWaterGlints(ctx,b.l,b.t,b.vw,b.vh);for(let s of world.structures)structureSprite(ctx,s.x*tile,s.y*tile);
-const entities=[...world.animals.map(a=>({a,t:'animal'})),...world.humans.filter(a=>a.alive).map(a=>({a,t:'person'}))].filter(o=>o.a.x>b.l-2&&o.a.x<b.l+b.vw+2&&o.a.y>b.t-2&&o.a.y<b.t+b.vh+2).sort((a,b)=>a.a.y-b.a.y);for(const {a,t} of entities){let x=a.x*tile,y=a.y*tile;if(t==='person')humanSprite(ctx,x,y,a,world.hour%2);else animalSprite(ctx,x,y,a);if(selected?.id===a.id&&selected.type===t){ctx.strokeStyle='#ecdd9f';ctx.lineWidth=.8;ctx.strokeRect(Math.round(x)-6,Math.round(y)-12,13,21)}}
+const entities=visualEntities().filter(o=>o.x>b.l-2&&o.x<b.l+b.vw+2&&o.y>b.t-2&&o.y<b.t+b.vh+2).sort((a,b)=>a.y-b.y);for(const o of entities)drawVisualEntity(ctx,o,true);
 ctx.restore();let hour=world.hour%24;if(hour<6||hour>=20){ctx.fillStyle='rgba(21,35,66,.23)';ctx.fillRect(0,0,canvas.width,canvas.height)}if(world.weather==='Rain'||world.weather==='Thunderstorm'){ctx.fillStyle='rgba(192,215,222,.07)';ctx.fillRect(0,0,canvas.width,canvas.height)}dirty=false}
 // Independent live observation feed; never changes the interactive map camera.
 let observerX=null,observerY=null,observerId=null,observerWorld=null;
-window.emeraldDrawObserver=function(c){const p=world.humans.find(p=>p.alive&&p.id===1)||world.humans.find(p=>p.alive&&p.id===2)||world.humans.find(p=>p.alive);if(observerWorld!==world||observerId!==p?.id){observerWorld=world;observerId=p?.id;observerX=null;observerY=null}let tx=p?.x??W/2,ty=p?.y??H/2;observerX=observerX===null?tx:observerX+(tx-observerX)*.12;observerY=observerY===null?ty:observerY+(ty-observerY)*.12;let g=c.getContext('2d'),z=1.6,vw=c.width/(tile*z),vh=c.height/(tile*z),l=clamp(observerX-vw/2,0,Math.max(0,W-vw)),t=clamp(observerY-vh/2,0,Math.max(0,H-vh));g.imageSmoothingEnabled=false;g.fillStyle='#263f31';g.fillRect(0,0,c.width,c.height);g.save();g.scale(z,z);g.translate(-Math.round(l*tile),-Math.round(t*tile));g.drawImage(terrainCanvas,0,0);drawWaterGlints(g,l,t,vw,vh);for(let s of world.structures)structureSprite(g,s.x*tile,s.y*tile);for(const {a,t:kind} of [...world.animals.map(a=>({a,t:'animal'})),...world.humans.filter(a=>a.alive).map(a=>({a,t:'person'}))].filter(o=>o.a.x>l-2&&o.a.x<l+vw+2&&o.a.y>t-2&&o.a.y<t+vh+2).sort((a,b)=>a.a.y-b.a.y)){if(kind==='person')humanSprite(g,a.x*tile,a.y*tile,a,world.hour%2);else animalSprite(g,a.x*tile,a.y*tile,a)}g.restore();if(world.hour%24<6||world.hour%24>=20){g.fillStyle='rgba(21,35,66,.23)';g.fillRect(0,0,c.width,c.height)}if(['Rain','Thunderstorm'].includes(world.weather)){g.fillStyle='rgba(192,215,222,.07)';g.fillRect(0,0,c.width,c.height)}};
+window.emeraldDrawObserver=function(c){const p=world.humans.find(p=>p.alive&&p.id===1)||world.humans.find(p=>p.alive&&p.id===2)||world.humans.find(p=>p.alive);if(observerWorld!==world||observerId!==p?.id){observerWorld=world;observerId=p?.id;observerX=null;observerY=null}const pose=p?humanVisualPose(p):null;let tx=pose?.x??W/2,ty=pose?.y??H/2;observerX=observerX===null?tx:observerX+(tx-observerX)*.12;observerY=observerY===null?ty:observerY+(ty-observerY)*.12;let g=c.getContext('2d'),z=1.6,vw=c.width/(tile*z),vh=c.height/(tile*z),l=clamp(observerX-vw/2,0,Math.max(0,W-vw)),t=clamp(observerY-vh/2,0,Math.max(0,H-vh));g.imageSmoothingEnabled=false;g.fillStyle='#263f31';g.fillRect(0,0,c.width,c.height);g.save();g.scale(z,z);g.translate(-Math.round(l*tile),-Math.round(t*tile));g.drawImage(terrainCanvas,0,0);drawWaterGlints(g,l,t,vw,vh);for(let s of world.structures)structureSprite(g,s.x*tile,s.y*tile);for(const o of visualEntities().filter(o=>o.x>l-2&&o.x<l+vw+2&&o.y>t-2&&o.y<t+vh+2).sort((a,b)=>a.y-b.y))drawVisualEntity(g,o);g.restore();if(world.hour%24<6||world.hour%24>=20){g.fillStyle='rgba(21,35,66,.23)';g.fillRect(0,0,c.width,c.height)}if(['Rain','Thunderstorm'].includes(world.weather)){g.fillStyle='rgba(192,215,222,.07)';g.fillRect(0,0,c.width,c.height)}};
 function drawOverview(){let c=$('overviewMap'),m=c.getContext('2d');m.imageSmoothingEnabled=false;m.drawImage(terrainCanvas,0,0,c.width,c.height);for(let p of world.humans.filter(p=>p.alive)){rect(m,p.x*2-2,p.y*2-2,4,4,'#fff1bd')}const b=bounds();m.strokeStyle='#f3e8c2';m.lineWidth=1.5;m.strokeRect(b.l*2,b.t*2,b.vw*2,b.vh*2)}
 function date(h){return 'Y'+Math.floor(h/8760)+' · Day '+(Math.floor(h/24)%365+1)+' · '+String(h%24).padStart(2,'0')+':00'}
 function setPage(n){if(document.getElementById('exitCtl')?.style.display==='block'&&document.getElementById('worldScreen')?.dataset.tabletHeld)return;if(document.getElementById('worldScreen')?.dataset.monitorTransition||document.getElementById('worldScreen')?.classList.contains('monitor-focus'))return;window.scrollTo(0,0);page=clamp(n,0,2);$('track').style.transform='translateX(-'+page*100/3+'%)';document.querySelectorAll('[data-page]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.page)===page);b.setAttribute('aria-current',Number(b.dataset.page)===page?'page':'false')});document.querySelectorAll('.screen').forEach((s,i)=>{s.inert=i!==page;s.setAttribute('aria-hidden',i!==page)});if(page===2)drawOverview();renderUI()}
-function selectPerson(id){let p=world.humans.find(p=>p.id===id);if(p){selected={type:'person',id};cam={x:p.x,y:p.y};dirty=true;renderUI()}}
+function selectPerson(id){let p=world.humans.find(p=>p.id===id);if(p){selected={type:'person',id};const pose=humanVisualPose(p);cam={x:pose.x,y:pose.y};dirty=true;renderUI()}}
 function notify(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2200)}
 function save(silent=true){try{localStorage.setItem(KEY,world.export());if(!silent)notify('World saved')}catch{if(!silent)notify('Save unavailable. Export the world instead.')}}
 function eventHTML(e){return '<article class="event"><div class="meta">'+esc(date(e.hour))+'<br>'+esc(e.source)+'</div><div><span class="tag">'+esc(e.category)+'</span><h3>'+esc(e.title)+'</h3><p>'+esc(e.detail)+'</p></div></article>'}
@@ -486,12 +660,12 @@ function renderChart(){let c=$('chart'),g=c.getContext('2d'),ts=world.trends.sli
 function renderObservatory(){let counts=species.map((s,i)=>world.animals.filter(a=>a.species===i));$('speciesCount').textContent=counts.filter(x=>x.length).length;$('genCount').textContent=Math.max(0,...world.animals.map(a=>a.generation));$('speciesList').innerHTML=species.map((s,i)=>'<button class="species-row" data-species="'+i+'"><span class="swatch" style="background:'+s.color+'">'+(s.role==='predator'?'◆':'◇')+'</span><div><strong>'+esc(s.name)+'</strong><p>'+esc(s.role)+' · '+esc(s.habitat)+'</p></div><span class="count">'+counts[i].length+'</span></button>').join('');let s=species[selectedSpecies],a=counts[selectedSpecies];$('speciesDetail').innerHTML='<div class="worldnote"><h3>'+esc(s.name)+'</h3><div class="metric"><span>Diet</span><span>'+esc(s.food)+'</span></div><div class="metric"><span>Mean movement speed</span><span>'+(a.length?(a.reduce((n,e)=>n+e.traits.speed,0)/a.length).toFixed(2):'—')+'</span></div><div class="metric"><span>Generations</span><span>'+(a.length?Math.max(...a.map(e=>e.generation)):'Extinct')+'</span></div><div class="metric"><span>Limb variants</span><span>'+([...new Set(a.map(e=>e.traits.limbs))].sort().join(', ')||'—')+'</span></div></div>';drawOverview();renderChart()}
 function renderUI(){let h=world.hour;$('calendar').textContent='Year '+Math.floor(h/8760)+' · Day '+(Math.floor(h/24)%365+1);$('clock').textContent=String(h%24).padStart(2,'0')+':00 · '+world.weather;$('statusDot').classList.toggle('paused',!running);$('statusText').textContent=running?'Local simulation running':'Local simulation paused';$('toggle').textContent=running?'Pause':'Resume';window.emeraldTerminalReadout?.();$('humans').textContent=world.humans.filter(p=>p.alive).length;$('animals').textContent=world.animals.length;$('shelters').textContent=world.structures.length;$('discoveryCount').textContent=world.discoveries.length;$('envNote').textContent=world.weather+' · '+species.filter((s,i)=>world.animals.some(a=>a.species===i)).length+' living species · '+(h%24>=6&&h%24<20?'Daylight':'Night');
 $('people').innerHTML=world.humans.map(p=>'<button class="person '+(selected?.type==='person'&&selected.id===p.id?'selected':'')+'" data-person="'+p.id+'"><canvas class="portrait" width="20" height="22" data-portrait="'+p.id+'"></canvas><span class="person-text"><b>'+esc(p.name)+'</b><small>'+esc(p.alive?p.action:'Deceased')+'</small></span></button>').join('');document.querySelectorAll('[data-portrait]').forEach(c=>{let p=world.humans.find(p=>p.id===Number(c.dataset.portrait));humanSprite(c.getContext('2d'),10,12,p)});renderInspector();if(page===0)renderArchive();if(page===2)renderObservatory();const active=document.querySelectorAll('.screen')[page];document.querySelector('.track-wrap').style.height=active.offsetHeight+'px'}
-function advance(n){for(let i=0;i<n;i++)world.step();dirty=true}
-function loop(now){let secs=Math.min(1,(now-last)/1000);last=now;if(running){acc+=secs*speed;let n=Math.min(48,Math.floor(acc));if(n){advance(n);acc-=n}}if(page===1&&dirty)draw();if(now-lastUI>800){lastUI=now;renderUI()}requestAnimationFrame(loop)}
+function advance(n){ensureHumanMotion();for(let i=0;i<n;i++){world.step();commitHumanMotion()}dirty=true}
+function loop(now){let secs=Math.max(0,Math.min(1,(now-last)/1000));last=now;if(running){animationClock+=secs*1000;acc+=secs*speed;let n=Math.min(48,Math.floor(acc));if(n){advance(n);acc-=n}}if(page===1&&(dirty||running&&!humanMotionPreference.matches&&now-lastAnimatedMap>=33&&canvas.clientWidth>0&&canvas.clientHeight>0)){lastAnimatedMap=now;draw()}if(now-lastUI>800){lastUI=now;renderUI()}requestAnimationFrame(loop)}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(Number(b.dataset.page))));$('archiveTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderArchive()});$('people').addEventListener('click',e=>{const b=e.target.closest('[data-person]');if(b)selectPerson(Number(b.dataset.person))});$('speciesList').addEventListener('click',e=>{const b=e.target.closest('[data-species]');if(b){selectedSpecies=Number(b.dataset.species);renderObservatory()}});$('overviewMap').addEventListener('click',e=>{let r=e.currentTarget.getBoundingClientRect();cam={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};dirty=true;setPage(1)});
-$('toggle').onclick=()=>{running=!running;renderUI()};$('speed').onchange=e=>{speed=Number(e.target.value);acc=0};$('step').onclick=()=>{running=false;advance(1);renderUI()};$('center').onclick=()=>{let p=world.humans.find(p=>p.alive)||world.humans[0];selectPerson(p.id)};function zoomBy(f){zoom=clamp(zoom*f,.45,3.5);dirty=true}$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);
+$('toggle').onclick=()=>{running=!running;if(!running)settleHumanMotion();dirty=true;renderUI()};$('speed').onchange=e=>{speed=Number(e.target.value);acc=0};$('step').onclick=()=>{running=false;settleHumanMotion();advance(1);renderUI()};$('center').onclick=()=>{let p=world.humans.find(p=>p.alive)||world.humans[0];selectPerson(p.id)};function zoomBy(f){zoom=clamp(zoom*f,.45,3.5);dirty=true}$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('mapFrame').requestFullscreen();}catch{notify('Fullscreen unavailable in this browser')}};document.addEventListener('fullscreenchange',()=>{dirty=true});new ResizeObserver(()=>{dirty=true}).observe(canvas);
-let drag=null;canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}});canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;let r=canvas.getBoundingClientRect();if(drag.moved){cam.x=drag.cx-dx*canvas.width/r.width/(tile*zoom);cam.y=drag.cy-dy*canvas.height/r.height/(tile*zoom);dirty=true}});canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){let r=canvas.getBoundingClientRect(),b=bounds(),x=b.l+(e.clientX-r.left)/r.width*b.vw,y=b.t+(e.clientY-r.top)/r.height*b.vh;let all=[...world.humans.filter(a=>a.alive).map(a=>({a,t:'person'})),...world.animals.map(a=>({a,t:'animal'}))];all.sort((a,b)=>Math.hypot(a.a.x-x,a.a.y-y)-Math.hypot(b.a.x-x,b.a.y-y));let o=all[0];if(o&&Math.hypot(o.a.x-x,o.a.y-y)<2.2/zoom){selected={type:o.t,id:o.a.id};dirty=true;renderUI()}}drag=null});canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.001))},{passive:false});canvas.addEventListener('keydown',e=>{let d={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8],a:[-8,0],d:[8,0],w:[0,-8],s:[0,8]}[e.key];if(d){e.preventDefault();cam.x+=d[0];cam.y+=d[1];dirty=true}});
+let drag=null;canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y,moved:false}});canvas.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;let r=canvas.getBoundingClientRect();if(drag.moved){cam.x=drag.cx-dx*canvas.width/r.width/(tile*zoom);cam.y=drag.cy-dy*canvas.height/r.height/(tile*zoom);dirty=true}});canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved){let r=canvas.getBoundingClientRect(),b=bounds(),x=b.l+(e.clientX-r.left)/r.width*b.vw,y=b.t+(e.clientY-r.top)/r.height*b.vh;let all=visualEntities();all.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));let o=all[0];if(o&&Math.hypot(o.x-x,o.y-y)<2.2/zoom){selected={type:o.t,id:o.a.id};dirty=true;renderUI()}}drag=null});canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.001))},{passive:false});canvas.addEventListener('keydown',e=>{let d={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8],a:[-8,0],d:[8,0],w:[0,-8],s:[0,8]}[e.key];if(d){e.preventDefault();cam.x+=d[0];cam.y+=d[1];dirty=true}});
 let wheelNav=0;document.querySelector('.track-wrap').addEventListener('wheel',e=>{if(e.target.closest('canvas')||Math.abs(e.deltaX)<Math.abs(e.deltaY)||Math.abs(e.deltaX)<12)return;e.preventDefault();if(Date.now()-wheelNav>600){wheelNav=Date.now();setPage(page+(e.deltaX>0?1:-1))}},{passive:false});let touch=null;document.querySelector('.track-wrap').addEventListener('touchstart',e=>{if(e.target.closest('canvas,button,input,select'))return;touch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});document.querySelector('.track-wrap').addEventListener('touchend',e=>{if(!touch)return;let dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.4)setPage(page+(dx<0?1:-1));touch=null},{passive:true});document.addEventListener('keydown',e=>{if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setPage(page+(e.key==='ArrowLeft'?-1:1))}});
 $('settings').onclick=()=>$('settingsDialog').showModal();$('closeSettings').onclick=()=>$('settingsDialog').close();$('save').onclick=()=>save(false);$('export').onclick=()=>{let url=URL.createObjectURL(new Blob([world.export()],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='world-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);notify('World export prepared')};$('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(d.version!==VERSION||!Number.isFinite(d.hour)||!Number.isFinite(d.seed)||!Array.isArray(d.humans)||!Array.isArray(d.animals)||!Array.isArray(d.events)||!Array.isArray(d.discoveries)||!Array.isArray(d.structures)||!Array.isArray(d.trends)||!d.resources||d.animals.some(a=>!species[a.species]||!a.traits))throw Error();world=new World(d);makeTerrain();dirty=true;save();renderUI();notify('World restored')}catch{notify('Invalid or incompatible save file')}e.target.value=''};$('reset').onclick=()=>$('resetDialog').showModal();$('cancelReset').onclick=()=>$('resetDialog').close();$('confirmReset').onclick=()=>{world=new World();cam={x:109,y:64};zoom=1;selected={type:'person',id:1};acc=0;makeTerrain();dirty=true;save();renderUI();$('resetDialog').close();$('settingsDialog').close();setPage(1);notify('New local timeline started')};setInterval(()=>save(),8000);window.addEventListener('pagehide',()=>save());makeTerrain();setPage(1);requestAnimationFrame(loop);
 </script>
