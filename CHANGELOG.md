@@ -2,6 +2,15 @@
 Newest versions first. Update this file with every release.
 Dates below are recorded development dates, not verified deployment dates.
 
+## v0.4.2 — The Physical Desk
+
+Commit 30f4842a113b815c5a7d326999e1f1187d92946d
+
+- Restore visible wooden desk surfaces in compact layout.
+- Add physical keyboard control and refine lamp and mug styling.
+- Preserve desktop viewport sizing and responsive mobile layout.
+- Live rendering and device testing pending.
+
 ## v0.4.1 — Fit-to-screen Observer Room
 Commit 1dd14b379dfff81c9114f16245003a0e82be6787
 - Fit desktop room to viewport on screens above 900px wide and at least 550px tall.
