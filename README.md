@@ -2,7 +2,7 @@
 
 A living world. An evolving civilization. An observer's experience.
 
-**v0.4.1 — Fit-to-screen Observer Room** | In development
+**v0.4.2 — The Physical Desk** | In development
 
 [Launch website](https://sp3ctre777.github.io/Emerald_Genesis/) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
@@ -27,7 +27,7 @@ Open `index.html` in a recent browser. It is self-contained and does not need a 
 - `build.cjs`: creates self-contained index.html.
 - `test.cjs`: reference-timeline smoke tests.
 
-The v0.2 through v0.4.1 interface patches currently live directly in `index.html`. Port them into the source template and app before rebuilding, otherwise the build may overwrite them. Browser and device testing remains pending.
+The v0.2 through v0.4.2 interface patches currently live directly in `index.html`. Port them into the source template and app before rebuilding, otherwise the build may overwrite them. Browser and device testing remains pending.
 
 ## Implemented and limitations
 
