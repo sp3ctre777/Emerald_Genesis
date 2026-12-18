@@ -2,6 +2,15 @@
 Newest versions first. Update this file with every release.
 Dates below are recorded development dates, not verified deployment dates.
 
+## v0.4 — Windowless Observer Room
+2026-12-17 | Commit fe706e9558726b64e877cbe5730180aec7641fb8
+- Windowless facility styling with wooden desk and warm lighting.
+- Live wall-mounted world map, clock and research notes.
+- Click wall map to open research station.
+- Responsive wall layout; notes hidden on narrow screens.
+- CSS prototype only; seamless panorama and custom artwork pending.
+Verification: committed; live rendering and device testing pending.
+
 ## v0.3 — Mobile Foundations
 2026-12-17 | Commit 58df9307440277d7a03d8255cbb5f520eeb61ac0
 - Responsive portrait and landscape layouts.
