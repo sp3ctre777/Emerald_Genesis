@@ -310,7 +310,7 @@ body:has(#terminalPortal:not([hidden])){overflow:hidden!important}
 #terminalPortal .hud-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:9px}
 #terminalPortal .hud-tabs.hud-people-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #terminalPortal .hud-tabs button{min-width:0;padding:8px 3px!important;min-height:39px;font-size:10px!important;white-space:normal;line-height:1.15}
-#terminalPortal .hud-tabs button[aria-selected=true]{background:#bcb69a!important;color:#222c20!important;border-color:#dbd2aa!important}
+#terminalPortal .hud-tabs button[aria-selected=true],#terminalPortal .hud-tabs button[aria-pressed=true]{background:#bcb69a!important;color:#222c20!important;border-color:#dbd2aa!important}
 #terminalPortal .hud-tabs button:disabled{opacity:.42;cursor:not-allowed}
 #terminalPortal #people{max-height:none!important;overflow:visible!important;padding:0}
 #terminalPortal .hud-roster-search{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#c9d1b6;margin-bottom:7px}
@@ -366,8 +366,8 @@ body:has(#terminalPortal:not([hidden])){overflow:hidden!important}
 <div class="heading"><div><h2>World observatory</h2><p>Study the living systems behind the shared vision.</p></div><small>Local research preview</small></div><div class="room-props"><button class="globe" id="roomGlobe">◎ Globe</button><button class="scope" id="roomScope">⌕ Microscope</button><button id="roomChart">▥ Research terminal</button></div><div class="observatory-grid"><div class="panel"><h3>World map</h3><canvas id="overviewMap" class="map-preview" width="512" height="256" aria-label="Navigation map outside the simulation"></canvas><p class="worldnote">Select a region to move the world camera. The full map stays outside the observation window.</p><div class="stats" style="margin-top:12px"><div class="stat"><strong id="speciesCount">6</strong><small>Living species</small></div><div class="stat"><strong id="genCount">1</strong><small>Max wildlife generation</small></div><div class="stat"><strong id="humanBirthCount">0</strong><small>Human births</small></div><div class="stat"><strong id="humanGenerationCount">1</strong><small>Max human generation</small></div></div><h3 style="margin-top:22px">Population history</h3><canvas id="chart" style="width:100%;height:160px" width="600" height="160" aria-label="Wildlife population history"></canvas></div><div class="panel"><h3>Species registry</h3><div id="speciesList"></div><div id="speciesDetail"></div><p class="worldnote">Wildlife traits reproduce with variation. Anatomy is a simplified procedural model; cells and organ-level evolution are future systems.</p></div></div>
 </section>
 </div></main>
-<footer class="footer"><span>Version 0.9.22 · Settlements · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
-<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.22</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. Human families and inherited traits are simulated locally. No external AI, shared server or first-person street view is implemented yet.</p></dialog>
+<footer class="footer"><span>Version 0.9.23 · Architectural evolution · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
+<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.23</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. Human families and inherited traits are simulated locally. No external AI, shared server or first-person street view is implemented yet.</p></dialog>
 <dialog id="resetDialog"><h2>Start a new local timeline?</h2><p>This replaces the current browser save. Export the existing world first to keep its history.</p><div class="actions"><button id="confirmReset">Start new timeline</button><button id="cancelReset">Cancel</button></div></dialog>
 <dialog id="roomDialog"><h2 id="roomTitle"></h2><div id="roomBody"></div><div class="actions"><button id="roomClose">Close</button></div></dialog><div id="toast" class="toast hidden" role="status"></div>
 <script>/* Local, deterministic artificial-life prototype. No external services. */
@@ -439,6 +439,58 @@ function architectureProfile(id,seed,biome,kind='shelter',frameKnown=false,style
  const depth=footprint==='square'?width:Math.max(2,wide-1+Math.floor(h(6)*2));
  return {material,roof,footprint,width,depth,height:(kind==='home'?12:9)+Math.floor(h(7)*5),roofHeight:5+Math.floor(h(8)*5),palette:Math.floor(h(9)*4),door:pick(['left','center','right'],10),windows:Math.floor(h(11)*(kind==='home'?4:3)),trim:Math.floor(h(12)*4),extension:kind==='home'&&h(13)>.48?pick(['awning','porch','annex'],14):'none',orientation:h(15)>.5?'east':'west',foundation:pick(['stone','raised','ground'],16),pattern:Math.floor(h(17)*5)};
 }
+// The architecture tradition is a record of existing buildings, not a global era timer.
+const architecturalMotifs=['bands','chevrons','studs','lattice','stepped','plain'];
+const materialPreferences={forest:['timber','wattle','reed'],rock:['stone','timber','wattle'],dry:['clay','wattle','stone','reed'],sand:['reed','wattle','clay','timber'],grass:['wattle','timber','reed','stone']};
+const architecturalFields=['material','roof','foundation','palette','trim','motif'];
+function styleTraits(d){return Object.fromEntries(architecturalFields.map(k=>[k,d[k]]).filter(([,v])=>v!==undefined))}
+function localArchitectureSite(world,x,y){
+ let wet=0,wood=0,rock=0,dry=0;const biome=world.tile(x,y);
+ for(let dy=-6;dy<=6;dy+=3)for(let dx=-6;dx<=6;dx+=3){const t=world.tile(x+dx,y+dy);if(t==='water')wet++;else if(t==='forest')wood++;else if(t==='rock')rock++;else if(t==='dry'||t==='sand')dry++;}
+ return {biome,river:wet>=2,wood,rock,dry};
+}
+function makeArchitectureTradition(s,b,seed){
+ const d=b.design,motif=d.motif||architecturalMotifs[Math.floor(hash(b.id,66,seed)*architecturalMotifs.length)];
+ const traits={...styleTraits(d),motif};
+ return {revision:1,traits,learnedFrom:[],lastReview:b.hour??s.founded,history:[{hour:b.hour??s.founded,revision:1,detail:'Established from the first completed building.'}]};
+}
+function evolvedArchitectureProfile(id,seed,site,kind,frameKnown,s,notes=[]){
+ const t=s?.tradition,h=n=>hash(id,n,seed+1811+(s?.styleSeed||0)),d=architectureProfile(id,seed,site.biome,kind,frameKnown,s?.styleSeed||0);
+ const available=materialPreferences[site.biome]||materialPreferences.grass;
+ const roofs=kind==='home'&&frameKnown?buildingRoofs:buildingRoofs.filter(r=>r!=='cross-gable');
+ const valid=(k,v)=>k==='material'?available.includes(v):k==='roof'?roofs.includes(v):k==='foundation'?['stone','raised','ground'].includes(v):k==='palette'||k==='trim'?Number.isInteger(v)&&v>=0&&v<4:k==='motif'?architecturalMotifs.includes(v):false;
+ if(t)for(const [i,k] of architecturalFields.entries())if(valid(k,t.traits[k])&&h(30+i)<(k==='motif'?.89:k==='palette'||k==='trim'?.76:.63))d[k]=t.traits[k];
+ // Environmental selection can override a stylistic preference; the village remains recognizable.
+ if(site.river&&h(48)<.76)d.foundation='raised';
+ if(site.river&&d.roof==='flat'&&h(49)<.72)d.roof=h(50)<.5?'gable':'hip';
+ if(site.dry>=13&&h(51)<.53){d.roof=h(52)<.5?'flat':'shed';if(available.includes('clay')&&h(53)<.73)d.material='clay'}
+ if(site.rock>=11&&available.includes('stone')&&h(54)<.57)d.material='stone';
+ if(site.wood>=12&&available.includes('timber')&&h(55)<.57)d.material='timber';
+ d.motif??=architecturalMotifs[Math.floor(h(56)*architecturalMotifs.length)];
+ d.tradition=s?.name??null;d.styleRevision=t?.revision||1;
+ d.styleSource=null;
+ // A real visitor may copy a detail they personally saw; a building is never cloned.
+ const options=notes.filter(n=>n.settlementId!==s?.id&&n.traits&&architecturalFields.some(k=>valid(k,n.traits[k])&&n.traits[k]!==d[k]));
+ if(options.length&&h(57)<.36){
+  const observation=options[Math.floor(h(58)*options.length)],features=architecturalFields.filter(k=>valid(k,observation.traits[k])&&observation.traits[k]!==d[k]&&!(k==='foundation'&&site.river&&observation.traits[k]==='ground')&&!(k==='roof'&&site.river&&observation.traits[k]==='flat'));
+  if(features.length){const key=features[Math.floor(h(59)*features.length)];d[key]=observation.traits[key];d.styleSource={settlementId:observation.settlementId,name:observation.name,feature:key,buildingId:observation.buildingId};}
+ }
+ if(d.roof==='flat')d.roofHeight=3;
+ else if(d.roof==='rounded')d.roofHeight=Math.max(6,d.roofHeight);
+ return d;
+}
+// Weather damages exposed construction; actual recorded durability drives learned changes.
+function architecturalWear(b,weather){
+ const d=b.design||{},site=b.site||{},storm=weather==='Thunderstorm',rain=storm||weather==='Rain';
+ let wear=storm?.36:rain?.16:weather==='Windy'?.07:.035;
+ const walls={stone:.48,clay:rain?1.28:.68,timber:.79,wattle:1.04,reed:1.11};
+ wear*=walls[d.material]||1;
+ if(rain)wear*=d.roof==='flat'?1.48:d.roof==='gable'||d.roof==='hip'||d.roof==='cross-gable'?.72:.94;
+ if(site.river&&rain)wear*=d.foundation==='raised'?.66:d.foundation==='stone'?.85:1.32;
+ if(weather==='Windy'&&d.roof==='rounded')wear*=.72;
+ return wear;
+}
+
 function buildingCapacity(d,kind){return kind==='home'?Math.max(4,Math.min(7,Math.round(d.width*d.depth/3.5))):Math.max(2,Math.min(3,Math.round(d.width*d.depth/5)))}
 function settlementStage(buildings,people){const homes=buildings.filter(s=>s.kind==='home').length;return people>=20&&buildings.length>=10?'Town':people>=6&&buildings.length>=3?'Village':homes?'Homestead':'Encampment'}
 function settlementSummary(world,s){
@@ -550,9 +602,11 @@ class World{
    }
    const s=this.settlements.find(s=>s.id===b.settlementId);
    b.design??=architectureProfile(b.id,this.seed,this.tile(b.x,b.y),b.kind,false,s?.styleSeed||0);
-   b.capacity??=buildingCapacity(b.design,b.kind);b.condition??=100;
+   b.capacity??=buildingCapacity(b.design,b.kind);b.condition??=100;b.site??=localArchitectureSite(this,b.x,b.y);b.exposureDays??=0;b.weatherLoss??=0;
    if(b.builderId==null)b.builderId=this.humans.find(p=>p.name===b.builder)?.id??null;
   }
+  for(const s of this.settlements){const first=this.structures.filter(b=>b.settlementId===s.id).sort((a,b)=>a.hour-b.hour)[0];if(first)s.tradition??=makeArchitectureTradition(s,first,this.seed);}
+  for(const b of this.construction){b.site??=localArchitectureSite(this,b.x,b.y);}
  }
  createSettlement(b,announce=true){
   const prefixes=['Willow','Reed','Green','Oak','Stone','Silver','Alder','Fern','Moss','Birch','Amber','Clear'],suffixes=['bank','ford','reach','hollow','ridge','brook','vale','bend'];
@@ -585,7 +639,7 @@ class World{
   for(let dy=-12;dy<=12;dy+=3)for(let dx=-12;dx<=12;dx+=3){
    const x=Math.round(anchor.x+dx),y=Math.round(anchor.y+dy),biome=this.tile(x,y);
    if(biome==='water')continue;
-   const d=architectureProfile(id,this.seed,biome,kind,frameKnown,preferred?.styleSeed||0);
+   const local=preferred||this.settlements.find(s=>dist(s,{x,y})<=14),site=localArchitectureSite(this,x,y),d=evolvedArchitectureProfile(id,this.seed,site,kind,frameKnown,local,p.architectureNotes);
    if(!this.validBuildingSite(x,y,d))continue;
    let fresh=0,food=0,wood=0,stone=0;
    for(const [ox,oy] of [[0,0],[3,0],[-3,0],[0,3],[0,-3],[6,0],[-6,0],[0,6],[0,-6],[6,6],[-6,6],[6,-6],[-6,-6],[9,0],[-9,0],[0,9],[0,-9]]){
@@ -593,7 +647,7 @@ class World{
    }
    const residency=preferred?Math.max(0,15-dist({x,y},preferred))*.8:0;
    const score=fresh*2.1+food*.65+wood*.7+stone*.45+residency-(biome==='forest'?3:0)-Math.hypot(x-p.x,y-p.y)*.38+hash(x,y,this.seed+id)*2;
-   if(score>bestScore){bestScore=score;best={x,y,design:d}}
+   if(score>bestScore){bestScore=score;best={x,y,design:d,site,settlementId:local?.id||null}}
   }
   return best;
  }
@@ -627,7 +681,7 @@ class World{
    this.nextId++;const d=site.design,large=kind==='home';
    const required={wood:(large?9:5)+(d.material==='timber'?2:0),fiber:(large?5:2)+(d.roof==='rounded'||d.material==='reed'?2:0),stone:(large?4:2)+(d.material==='stone'?4:0)};
    if(this.discoveries.some(r=>r.name==='Tension-bound frame'))required.wood=Math.max(3,required.wood-1);
-   q={id,x:site.x,y:site.y,kind,design:d,builderId:p.id,builder:p.name,created:this.hour,hour:this.hour,settlementId:preferred?.id||null,replacesId:home?.id||null,required,delivered:false,progress:0,work:(large?12:5)+Math.floor(d.width/2)};
+   q={id,x:site.x,y:site.y,kind,design:d,builderId:p.id,builder:p.name,created:this.hour,hour:this.hour,settlementId:site.settlementId,site:site.site,replacesId:home?.id||null,required,delivered:false,progress:0,work:(large?12:5)+Math.floor(d.width/2)};
    this.construction.push(q);this.log('culture','Building site chosen',p.name+' selected ground for a '+kind+' using '+d.material+' construction.',p.name);
   }
   if(!q.delivered){
@@ -639,9 +693,10 @@ class World{
   if(dist(p,q)>1.75){p.action='Returning to construction site';this.move(p,q,2);return}
   p.action='Constructing '+q.kind;q.progress++;p.energy=Math.max(0,p.energy-.65);
   if(q.progress<q.work)return;
-  const b={id:q.id,x:q.x,y:q.y,builder:p.name,builderId:p.id,hour:this.hour,kind:q.kind,design:q.design,settlementId:q.settlementId,capacity:buildingCapacity(q.design,q.kind),condition:100};
+  const b={id:q.id,x:q.x,y:q.y,builder:p.name,builderId:p.id,hour:this.hour,kind:q.kind,design:q.design,settlementId:q.settlementId,capacity:buildingCapacity(q.design,q.kind),condition:100,site:q.site||localArchitectureSite(this,q.x,q.y),exposureDays:0,weatherLoss:0,builtGeneration:lineageGeneration(p)};
   let s=this.settlements.find(s=>s.id===b.settlementId)||this.settlements.find(s=>dist(s,b)<=14);
-  if(!s)s=this.createSettlement(b);b.settlementId=s.id;this.structures.push(b);this.construction=this.construction.filter(v=>v.id!==q.id);
+  if(!s)s=this.createSettlement(b);b.settlementId=s.id;b.design.tradition??=s.name;b.design.styleRevision??=s.tradition?.revision||1;s.tradition??=makeArchitectureTradition(s,b,this.seed);this.structures.push(b);
+  const influence=b.design.styleSource;if(influence&&!s.tradition.learnedFrom.includes(influence.settlementId)){s.tradition.learnedFrom.push(influence.settlementId);s.tradition.history.unshift({hour:this.hour,revision:s.tradition.revision,detail:'A builder adapted '+influence.feature+' from '+influence.name+'.'});s.tradition.history=s.tradition.history.slice(0,12);this.log('culture','Architectural knowledge travels',p.name+' incorporated a detail observed at '+influence.name+' into '+s.name+'.',p.name);}this.construction=this.construction.filter(v=>v.id!==q.id);
   p.homeId=b.id;const others=this.humans.filter(o=>o.alive&&o.id!==p.id&&(q.replacesId&&o.homeId===q.replacesId||!this.home(o)&&dist(o,b)<11));
   for(const o of others.slice(0,b.capacity-1))o.homeId=b.id;
   this.log('culture',(b.kind==='home'?'Home':'Shelter')+' completed',p.name+' finished a '+b.design.material+' '+b.kind+' with a '+b.design.roof+' roof at '+s.name+'.',p.name);this.memory(p,'Built a '+b.kind+' at '+s.name+'.');
@@ -654,9 +709,41 @@ class World{
  maintainSettlements(){
   if(this.hour%24!==0)return;
   this.assignHomes();
-  for(const b of this.structures){const wear=this.weather==='Thunderstorm'?.36:this.weather==='Rain'?.16:.035;b.condition=Math.max(0,b.condition-wear)}
+  for(const b of this.structures){const wear=architecturalWear(b,this.weather);b.condition=Math.max(0,b.condition-wear);b.exposureDays=(b.exposureDays||0)+1;b.weatherLoss=(b.weatherLoss||0)+wear}
+  for(const s of this.settlements)this.reviewArchitecture(s);
   for(const [k,v] of Object.entries(this.paths)){if(this.hour-v.last<720)continue;const tier=pathTier(v.n);v.n--;if(v.n<=0)delete this.paths[k];if(tier!==pathTier(v.n))this.pathRevision++}
  }
+ learnArchitecture(p){
+  if(!p.alive||p.age<13||this.hour%24!==p.id%24)return;
+  const own=this.home(p)?.settlementId;
+  let note=p.architectureNotes??=[];
+  const visible=this.structures.find(b=>b.settlementId!==own&&b.condition>40&&dist(b,p)<3.25&&!note.some(n=>n.buildingId===b.id));
+  if(!visible)return;
+  const s=this.settlements.find(s=>s.id===visible.settlementId);if(!s)return;
+  note.push({settlementId:s.id,name:s.name,buildingId:visible.id,traits:styleTraits(visible.design),hour:this.hour});
+  p.architectureNotes=note.slice(-10);
+  this.memory(p,'Studied the '+visible.design.roof+' roof and construction details at '+s.name+'.');
+ }
+ reviewArchitecture(s){
+  const t=s.tradition;if(!t||this.hour-(t.lastReview||s.founded)<720)return;
+  t.lastReview=this.hour;
+  const proven=this.structures.filter(b=>b.settlementId===s.id&&b.exposureDays>=30&&b.condition>40);
+  if(proven.length<3)return;
+  const fit=b=>['material','roof','foundation'].every(k=>b.design[k]===t.traits[k]);
+  const reference=proven.filter(fit),alternatives=proven.filter(b=>!fit(b));
+  if(!reference.length||!alternatives.length)return;
+  const loss=b=>b.weatherLoss/Math.max(1,b.exposureDays),mean=reference.reduce((sum,b)=>sum+loss(b),0)/reference.length;
+  const best=alternatives.sort((a,b)=>loss(a)-loss(b))[0];
+  if(loss(best)>=mean*.86)return;
+  const changes=['material','roof','foundation'].filter(k=>t.traits[k]!==best.design[k]);
+  if(!changes.length)return;
+  for(const k of changes)t.traits[k]=best.design[k];
+  t.revision++;
+  const detail='Adopted '+changes.map(k=>best.design[k]+' '+k).join(' and ')+' after observed weather durability.';
+  t.history.unshift({hour:this.hour,revision:t.revision,detail});t.history=t.history.slice(0,12);
+  this.log('culture',s.name+' refines its architecture',detail,s.name);
+ }
+
  repairHome(p,b){
   if(p.inventory.wood<1){this.gather(p,'wood');return}
   if(p.inventory.fiber<1){this.gather(p,'fiber');return}
@@ -691,13 +778,13 @@ class World{
  if(a.energy>78&&a.cooldown===0&&a.age>40&&this.animals.length+this.pending.length<420&&this.random()<(s.role==='predator'?.025:.012)){a.energy-=25;a.cooldown=130;let child=this.animal(a.species,a.x,a.y,a);this.pending.push(child);if(child.traits.limbs!==a.traits.limbs)this.log('ecology','Inherited anatomical variation',s.name+' offspring developed '+child.traits.limbs+' limbs instead of '+a.traits.limbs+'.','ecosystem')}
  }
  step(){this.hour++;if(this.hour%24===0){const old=this.weather;this.weather=['Clear','Clear','Overcast','Rain','Windy','Thunderstorm'][Math.floor(this.random()*6)];if(this.weather==='Thunderstorm'&&old!==this.weather)this.log('environment','Thunderstorm','Heavy rain and lightning passed through the region.','environment')}
- this.humans.forEach(p=>{const x=p.x,y=p.y;this.stepHuman(p);if(p.alive)this.recordTravel(p,x,y)});this.stepFamilies();this.maintainSettlements();this.pending=[];for(const a of this.animals)if(a.energy>0)this.stepAnimal(a);this.animals=this.animals.filter(a=>a.energy>0&&a.age<3200).concat(this.pending);delete this.pending;
+ this.humans.forEach(p=>{const x=p.x,y=p.y;this.stepHuman(p);if(p.alive){this.recordTravel(p,x,y);this.learnArchitecture(p)}});this.stepFamilies();this.maintainSettlements();this.pending=[];for(const a of this.animals)if(a.energy>0)this.stepAnimal(a);this.animals=this.animals.filter(a=>a.energy>0&&a.age<3200).concat(this.pending);delete this.pending;
  if(!this.extinct&&!this.humans.some(p=>p.alive)){this.extinct=true;this.log('world','Humanity is extinct','The wilderness continues without human inhabitants.','system')}
  if(this.hour%24===0){this.trends.push({hour:this.hour,humans:this.humans.filter(p=>p.alive).length,animals:this.animals.length});this.trends=this.trends.slice(-365)}
  }
  export(){return JSON.stringify(this)}
 }
-const api={World,W,H,terrain,species,hash,noise,VERSION,SEED,identityOf,lineageGeneration,lineageParents,familyPairAllowed,FAMILY_GESTATION,architectureProfile,buildingCapacity,settlementSummary,pathTier};if(typeof module!=='undefined')module.exports=api;else root.Universe=api;
+const api={World,W,H,terrain,species,hash,noise,VERSION,SEED,identityOf,lineageGeneration,lineageParents,familyPairAllowed,FAMILY_GESTATION,architectureProfile,buildingCapacity,settlementSummary,pathTier,localArchitectureSite,makeArchitectureTradition,evolvedArchitectureProfile,architecturalWear};if(typeof module!=='undefined')module.exports=api;else root.Universe=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 </script>
 <script>const {World,W,H,terrain,species,hash,noise,VERSION,identityOf,lineageGeneration,lineageParents,architectureProfile,buildingCapacity,settlementSummary,pathTier}=Universe;
@@ -829,6 +916,15 @@ function structureSprite(c,x,y,b,construction=false){
   if(isCross){const wing=Math.floor(w*.32);poly([[L-4,top-1],[L+wing,ridge+3],[L+wing*2,top-1]],rs);poly([[L-4,top-1],[L+wing,ridge+3],[L+wing*2,top-1],[L+wing*2,top+1],[L-4,top+1]],roof);r(L+wing-1,ridge+5,2,2,rh)}
  }
  r(L-2,top,w+4,2,re);r(L-1,top,w+2,1,roof);
+ if(!construction&&d.motif&&d.motif!=='plain'){
+  const accent=['#ccb57b','#b9c19a','#be8963','#acb2a6'][d.palette%4];
+  const y=top+2;
+  if(d.motif==='bands'){r(L+2,y,w-4,1,accent);}
+  else if(d.motif==='studs'){for(let i=L+3;i<R-2;i+=4)r(i,y,1,1,accent);}
+  else if(d.motif==='chevrons'){for(let i=L+3;i<R-4;i+=5){r(i,y,1,1,accent);r(i+1,y+1,1,1,accent);r(i+2,y,1,1,accent);}}
+  else if(d.motif==='lattice'){for(let i=L+3;i<R-4;i+=6){r(i,y,1,1,accent);r(i+1,y+1,1,1,accent);r(i+2,y,1,1,accent);r(i+3,y+1,1,1,accent);}}
+  else if(d.motif==='stepped'){for(let i=L+3;i<R-4;i+=6){r(i,y,3,1,accent);r(i+1,y+1,3,1,accent);}}
+ }
  // Footprint and attachments create additional visibly distinct house silhouettes.
  if(d.footprint==='winged'&&!construction){const ew=Math.max(6,Math.floor(w*.30));r(R-2,base-7,ew,7,shade);r(R-1,base-6,ew-2,5,wall);poly([[R-4,base-7],[R+ew/2,base-13],[R+ew+1,base-7]],roof);r(R,base-7,ew-1,1,rh);}
  if(d.extension!=='none'&&!construction){const ew=Math.max(8,Math.floor(w*.45)),a=L+3;
@@ -1382,12 +1478,12 @@ pagination.querySelector('#hudRecordPrev').onclick=()=>{hudClick();recordPage--;
 const researchPanel=document.createElement('div');researchPanel.className='panel';pages.research.append(researchPanel);let researchKey='';
 function renderHudResearch(){const counts=species.map((s,i)=>({name:s.name,color:s.color,count:world.animals.filter(a=>a.species===i).length})),humanGen=Math.max(0,...world.humans.map(lineageGeneration)),wildGen=Math.max(0,...world.animals.map(a=>a.generation||0));const key=JSON.stringify([counts,humanGen,wildGen,world.births]);if(key===researchKey)return;researchKey=key;researchPanel.innerHTML='<h3>Population research</h3><div class="metric"><span>Human births</span><b>'+Number(world.births||0)+'</b></div><div class="metric"><span>Human generation</span><b>'+humanGen+'</b></div><div class="metric"><span>Wildlife generation</span><b>'+wildGen+'</b></div><h3 style="margin-top:15px!important">Species registry</h3>'+counts.map(s=>'<div class="hud-record"><div class="metric"><span><span style="color:'+esc(s.color)+'" aria-hidden="true">■ </span>'+esc(s.name)+'</span><b>'+s.count+'</b></div></div>').join('')}
 const placePanel=document.createElement('div');placePanel.className='panel';pages.settlements.append(placePanel);
-let placeView='list',placeId=null,placePage=0,placeKey='';
+let placeView='list',placeId=null,placePage=0,placeKey='',placeTab='structures';
 const placeTitle=s=>String(s||'').replace(/\b\w/g,c=>c.toUpperCase()).replace(/-/g,' ');
 const buildingById=id=>[...world.structures,...world.construction].find(b=>String(b.id)===String(id));
 const placeMetric=(name,value)=>'<div class="metric"><span>'+esc(name)+'</span><b>'+esc(value)+'</b></div>';
 const placeButton=(data,label,description)=>'<button type="button" class="hud-place-row" '+data+'><b>'+esc(label)+'</b><small>'+esc(description)+'</small></button>';
-function placeRows(rows){const count=Math.max(1,Math.ceil(rows.length/4));placePage=Math.max(0,Math.min(placePage,count-1));return rows.slice(placePage*4,placePage*4+4).join('')+(count>1?'<div class="hud-pagination"><button type="button" data-place-action="prev" aria-label="Previous places" '+(placePage===0?'disabled':'')+'>‹</button><span>'+(placePage+1)+' / '+count+'</span><button type="button" data-place-action="next" aria-label="Next places" '+(placePage===count-1?'disabled':'')+'>›</button></div>':'')}
+function placeRows(rows,per=4){const count=Math.max(1,Math.ceil(rows.length/per));placePage=Math.max(0,Math.min(placePage,count-1));return rows.slice(placePage*per,placePage*per+per).join('')+(count>1?'<div class="hud-pagination"><button type="button" data-place-action="prev" aria-label="Previous places" '+(placePage===0?'disabled':'')+'>‹</button><span>'+(placePage+1)+' / '+count+'</span><button type="button" data-place-action="next" aria-label="Next places" '+(placePage===count-1?'disabled':'')+'>›</button></div>':'')}
 function buildingRow(b){const unfinished='progress' in b;return placeButton('data-place-building="'+esc(b.id)+'"',placeTitle(b.design.material)+' '+b.kind,unfinished?'Under construction · '+Math.floor(b.progress/b.work*100)+'%':placeTitle(b.design.roof)+' roof · '+world.occupants(b).length+'/'+b.capacity+' residents')}
 function renderHudSettlements(){
  let html='';
@@ -1395,13 +1491,16 @@ function renderHudSettlements(){
   const b=buildingById(placeId);
   if(!b){placeView='list';placeId=null;placePage=0;return renderHudSettlements()}
   const d=b.design,unfinished='progress' in b,s=world.settlements.find(x=>x.id===b.settlementId);
-  html='<div class="hud-place-nav"><button data-place-action="back" type="button">‹ Back</button><button data-place-action="locate" type="button">Locate</button></div><h3>'+esc(placeTitle(d.material)+' '+b.kind)+'</h3>'+placeMetric('Settlement',s?.name||'Unestablished site')+placeMetric('Status',unfinished?(b.delivered?'Building · '+Math.floor(b.progress/b.work*100)+'%':'Gathering materials'):'Complete')+placeMetric('Roof',placeTitle(d.roof))+placeMetric('Footprint',placeTitle(d.footprint))+placeMetric('Material',placeTitle(d.material))+placeMetric('Built by',b.builder||'Unknown');
+  html='<div class="hud-place-nav"><button data-place-action="back" type="button">‹ Back</button><button data-place-action="locate" type="button">Locate</button></div><h3>'+esc(placeTitle(d.material)+' '+b.kind)+'</h3>'+placeMetric('Settlement',s?.name||'Unestablished site')+placeMetric('Status',unfinished?(b.delivered?'Building · '+Math.floor(b.progress/b.work*100)+'%':'Gathering materials'):'Complete')+placeMetric('Roof',placeTitle(d.roof))+placeMetric('Footprint',placeTitle(d.footprint))+placeMetric('Material',placeTitle(d.material))+placeMetric('Built by',b.builder||'Unknown');if(d.tradition)html+=placeMetric('Tradition',d.tradition+' · R'+(d.styleRevision||1));if(d.styleSource)html+=placeMetric('Influence',d.styleSource.name);
   if(unfinished){html+=placeMetric('Work',b.progress+' / '+b.work)+placeMetric('Materials',b.delivered?'Delivered':'Awaiting delivery')+'<p class="hud-hint">'+esc(Object.entries(b.required).map(([k,v])=>v+' '+k).join(' · '))+'</p>'}
   else{html+=placeMetric('Condition',Math.round(b.condition)+'%')+placeMetric('Residents',world.occupants(b).length+' / '+b.capacity)+placeMetric('Completed',date(b.hour));const residents=world.occupants(b);if(residents.length)html+='<p class="hud-hint">'+esc(residents.map(p=>p.name).join(' · '))+'</p>'}
  }else if(placeView==='settlement'){
   const s=world.settlements.find(x=>x.id===placeId);if(!s){placeView='list';placeId=null;placePage=0;return renderHudSettlements()}
   const p=settlementSummary(world,s);
-  html='<div class="hud-place-nav"><button data-place-action="back" type="button">‹ Places</button><button data-place-action="locate" type="button">Locate</button></div><h3>'+esc(s.name)+'</h3>'+placeMetric('Stage',p.stage)+placeMetric('Residents',p.residents.length+' / '+p.capacity)+placeMetric('Buildings',p.buildings.length)+placeMetric('Construction',p.projects.length)+'<h3>Structures</h3>'+placeRows([...p.projects,...p.buildings].map(buildingRow));
+  html='<div class="hud-place-nav"><button data-place-action="back" type="button">‹ Places</button><button data-place-action="locate" type="button">Locate</button></div><h3>'+esc(s.name)+'</h3>'+placeMetric('Stage',p.stage)+'<div class="hud-tabs"><button type="button" data-place-tab="structures" aria-pressed="'+(placeTab==='structures')+'">Structures</button><button type="button" data-place-tab="tradition" aria-pressed="'+(placeTab==='tradition')+'">Architecture</button></div>';
+  if(placeTab==='structures')html+=placeMetric('Residents',p.residents.length+' / '+p.capacity)+placeMetric('Buildings',p.buildings.length)+placeMetric('Construction',p.projects.length)+placeRows([...p.projects,...p.buildings].map(buildingRow));
+  else if(s.tradition){const t=s.tradition,a=t.traits;html+=placeMetric('Revision',t.revision)+placeMetric('Material',placeTitle(a.material))+placeMetric('Roof',placeTitle(a.roof))+placeMetric('Foundation',placeTitle(a.foundation))+placeMetric('Motif',placeTitle(a.motif))+placeRows(t.history.map(entry=>'<article class="hud-record"><small>'+esc(date(entry.hour))+'</small><p>'+esc(entry.detail)+'</p></article>'),2);}
+  else html+='<p class="hud-hint">A tradition will emerge as inhabitants construct buildings.</p>';
  }else{
   const summaries=world.settlements.map(s=>settlementSummary(world,s)),unassigned=world.construction.filter(b=>!b.settlementId||!world.settlements.some(s=>s.id===b.settlementId));
   const rows=[...summaries.map(p=>placeButton('data-place-settlement="'+esc(p.id)+'"',p.name,p.stage+' · '+p.residents.length+' residents · '+p.buildings.length+' buildings')),...unassigned.map(buildingRow)];
@@ -1410,9 +1509,10 @@ function renderHudSettlements(){
  if(html!==placeKey){placePanel.innerHTML=html;placeKey=html;}
 }
 placePanel.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hudClick();const cmd=b.dataset.placeAction;
- if(b.dataset.placeSettlement){placeView='settlement';placeId=b.dataset.placeSettlement;placePage=0}
+ if(b.dataset.placeTab){placeTab=b.dataset.placeTab;placePage=0}
+ else if(b.dataset.placeSettlement){placeView='settlement';placeId=b.dataset.placeSettlement;placePage=0;placeTab='structures'}
  else if(b.dataset.placeBuilding){placeView='building';placeId=b.dataset.placeBuilding;placePage=0}
- else if(cmd==='back'){const s=placeView==='building'?buildingById(placeId)?.settlementId:null;placeView=s?'settlement':'list';placeId=s||null;placePage=0}
+ else if(cmd==='back'){const s=placeView==='building'?buildingById(placeId)?.settlementId:null;placeView=s?'settlement':'list';placeId=s||null;placePage=0;placeTab='structures'}
  else if(cmd==='prev')placePage--;else if(cmd==='next')placePage++;
  else if(cmd==='locate'){const target=placeView==='building'?buildingById(placeId):world.settlements.find(s=>s.id===placeId);if(target){cam={x:target.x,y:target.y};if(placeView==='building')selected={type:'structure',id:target.id};dirty=true;renderUI()}}
  renderHudSettlements();hudBody.scrollTop=0;
