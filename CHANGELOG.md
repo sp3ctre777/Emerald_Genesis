@@ -2,6 +2,14 @@
 Newest versions first. Update this file with every release.
 Dates below are recorded development dates, not verified deployment dates.
 
+## v0.4.1 — Fit-to-screen Observer Room
+Commit 1dd14b379dfff81c9114f16245003a0e82be6787
+- Fit desktop room to viewport on screens above 900px wide and at least 550px tall.
+- Compact wall instruments and controls; flexible simulation monitor.
+- Scroll overflowing information panels independently.
+- Retain vertical scrolling on small screens for accessibility.
+Verification: committed; live layout testing pending.
+
 ## v0.4 — Windowless Observer Room
 2026-12-17 | Commit fe706e9558726b64e877cbe5730180aec7641fb8
 - Windowless facility styling with wooden desk and warm lighting.
