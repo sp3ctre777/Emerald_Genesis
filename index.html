@@ -247,7 +247,21 @@ body:has(#worldScreen.monitor-focus) #lookLeft,body:has(#worldScreen.monitor-foc
 @media(max-width:760px){#terminalPortal .terminal-top{flex-wrap:wrap;gap:7px;padding:8px 10px}#terminalPortal .terminal-readout{order:3;flex:1 1 100%;justify-content:space-between}#terminalPortal .heading{gap:6px!important}#terminalPortal .heading h2{font-size:11px!important}#terminalPortal .world-grid{grid-template-columns:1fr!important;grid-template-rows:minmax(260px,54dvh) auto!important;overflow:auto!important}#terminalPortal .world-grid.terminal-collapsed{grid-template-rows:minmax(0,1fr)!important}#terminalPortal .world-grid>div{min-height:0!important}#terminalPortal .side{overflow:visible!important}#terminalPortal .mapbar .muted{display:none!important}#terminalPortal .terminal-identity small{display:none}}
 @media(prefers-reduced-motion:reduce){#terminalPortal{transition:none!important}}
 </style>
-<style>body:has(#worldScreen[data-tablet-held]) #lookLeft,body:has(#worldScreen[data-tablet-held]) #lookRight{pointer-events:none!important;opacity:0!important}</style></head>
+<style>body:has(#worldScreen[data-tablet-held]) #lookLeft,body:has(#worldScreen[data-tablet-held]) #lookRight{pointer-events:none!important;opacity:0!important}</style><style>
+#people{max-height:238px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#798165 #28332a;padding-right:2px}
+.person .portrait{width:43px;height:50px;object-fit:contain;border:1px solid #748066;border-radius:3px;background:#394a36;image-rendering:pixelated;flex:none}
+.person-text{flex:1;min-width:0}
+.person-text b{overflow-wrap:anywhere}
+.portrait-dossier{display:grid;grid-template-columns:minmax(64px,96px) minmax(0,1fr);gap:10px;align-items:center;padding:8px;background:#263328;border:1px solid #637056;border-radius:4px;margin-bottom:8px}
+.portrait-detail{display:block;image-rendering:pixelated;width:100%;height:auto;aspect-ratio:6/7;border:1px solid #869074;border-radius:3px;background:#394a36}
+.portrait-dossier-info{min-width:0;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+.portrait-dossier-info strong{font-size:12px;font-weight:650;color:#e0e2c7;line-height:1.3}
+.portrait-dossier-info>span:last-child{font-size:11px;color:#a5b499;line-height:1.35}
+.portrait-condition{color:#c3d7a6;font:700 10px ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.03em}
+.portrait-condition[data-condition=unwell],.portrait-condition[data-condition=alert],.portrait-condition[data-condition=thirsty],.portrait-condition[data-condition=hungry]{color:#e0b582}
+.portrait-condition[data-condition=deceased]{color:#aaa999}
+</style>
+</head>
 <body>
 <header><div class="brand"><div class="mark" aria-hidden="true">✧</div><div><h1>Living world</h1><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Local simulation</span></div></div></div><div class="clock"><strong id="calendar">Year 0 · Day 1</strong><small id="clock">08:00 · Clear</small></div><button id="settings" aria-label="Save and settings">Settings</button></header>
 <nav class="nav" aria-label="Website sections"><button data-page="0">Archive<span>News & discoveries</span></button><button data-page="1" class="active">World<span>Live observation</span></button><button data-page="2">Observatory<span>Life & environment</span></button></nav>
@@ -265,8 +279,8 @@ body:has(#worldScreen.monitor-focus) #lookLeft,body:has(#worldScreen.monitor-foc
 <div class="heading"><div><h2>World observatory</h2><p>Study the living systems behind the shared vision.</p></div><small>Local research preview</small></div><div class="room-props"><button class="globe" id="roomGlobe">◎ Globe</button><button class="scope" id="roomScope">⌕ Microscope</button><button id="roomChart">▥ Research terminal</button></div><div class="observatory-grid"><div class="panel"><h3>World map</h3><canvas id="overviewMap" class="map-preview" width="512" height="256" aria-label="Navigation map outside the simulation"></canvas><p class="worldnote">Select a region to move the world camera. The full map stays outside the observation window.</p><div class="stats" style="margin-top:12px"><div class="stat"><strong id="speciesCount">6</strong><small>Living species</small></div><div class="stat"><strong id="genCount">1</strong><small>Max wildlife generation</small></div><div class="stat"><strong id="humanBirthCount">0</strong><small>Human births</small></div><div class="stat"><strong id="humanGenerationCount">1</strong><small>Max human generation</small></div></div><h3 style="margin-top:22px">Population history</h3><canvas id="chart" style="width:100%;height:160px" width="600" height="160" aria-label="Wildlife population history"></canvas></div><div class="panel"><h3>Species registry</h3><div id="speciesList"></div><div id="speciesDetail"></div><p class="worldnote">Wildlife traits reproduce with variation. Anatomy is a simplified procedural model; cells and organ-level evolution are future systems.</p></div></div>
 </section>
 </div></main>
-<footer class="footer"><span>Version 0.9.19 · Family lineages · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
-<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.19</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. No external AI, shared server, human reproduction or first-person street view is implemented yet.</p></dialog>
+<footer class="footer"><span>Version 0.9.20 · Character portraits · World saved in this browser</span><span>Shared online universe and advanced cognition are future development milestones.</span></footer>
+<dialog id="settingsDialog"><h2>Simulation settings</h2><p>Emerald Genesis · v0.9.20</p><p>One local timeline. Save files can be exported and restored. The world only advances while this page is running.</p><div class="actions"><button id="save">Save now</button><button id="export">Export world</button><button id="import">Import world</button><input type="file" id="fileInput" accept=".json,application/json" hidden><button id="reset">Reset local world</button><button id="closeSettings">Close</button></div><p style="margin-top:17px">This preview uses deterministic rule-based agents and a small catalog of material experiments. Human families and inherited traits are simulated locally. No external AI, shared server or first-person street view is implemented yet.</p></dialog>
 <dialog id="resetDialog"><h2>Start a new local timeline?</h2><p>This replaces the current browser save. Export the existing world first to keep its history.</p><div class="actions"><button id="confirmReset">Start new timeline</button><button id="cancelReset">Cancel</button></div></dialog>
 <dialog id="roomDialog"><h2 id="roomTitle"></h2><div id="roomBody"></div><div class="actions"><button id="roomClose">Close</button></div></dialog><div id="toast" class="toast hidden" role="status"></div>
 <script>/* Local, deterministic artificial-life prototype. No external services. */
@@ -769,6 +783,160 @@ else if(tab==='news')$('archiveContent').innerHTML=empty('No published news yet'
 else{let ev=world.events.filter(e=>e.category==='culture');$('archiveContent').innerHTML=ev.length?ev.map(eventHTML).join(''):empty('Culture has yet to develop','Structures and other recorded creations will appear here.')}
 $('recentHistory').innerHTML=world.events.slice(0,8).map(eventHTML).join('');$('archiveCount').textContent=world.discoveries.length+' verified discoveries'}
 function metric(n,v){return '<div class="metric"><span>'+n+'</span><span>'+fmt(v)+'</span></div><div class="meter"><i style="width:'+clamp(v,0,100)+'%"></i></div>'}
+// Native-resolution portraits use the exact same skin, hair, clothing and inherited features as world sprites.
+// No portrait data is stored in the timeline and no simulation RNG is consumed.
+function portraitCondition(p,hour){
+ if(!p.alive)return 'deceased';
+ if(p.health<48)return 'unwell';
+ if(/resting/i.test(p.action||'')&&(p.age<1||hour%24>=22||hour%24<6))return 'sleeping';
+ if(p.thirst>62)return 'thirsty';
+ if(p.hunger>60)return 'hungry';
+ if(p.energy<35||/resting/i.test(p.action||''))return 'tired';
+ if(/avoiding predator/i.test(p.action||''))return 'alert';
+ if(/exchanging|learning|playing/i.test(p.action||''))return 'engaged';
+ if(/gathering|constructing|testing|seeking|surveying/i.test(p.action||''))return 'focused';
+ return 'calm';
+}
+const portraitConditionLabels={deceased:'Deceased',unwell:'Low health',sleeping:'Sleeping',thirsty:'Needs water',hungry:'Needs food',tired:'Resting / tired',alert:'On alert',engaged:'Engaged',focused:'Active',calm:'Steady'};
+function portraitMuted(hex){
+ if(!/^#[0-9a-f]{6}$/i.test(hex))return hex;
+ const val=parseInt(hex.slice(1),16),rgb=[val>>16,(val>>8)&255,val&255],gray=Math.round(rgb[0]*.3+rgb[1]*.59+rgb[2]*.11);
+ return '#'+rgb.map(v=>Math.round((v*.27+gray*.73)*.74).toString(16).padStart(2,'0')).join('');
+}
+function portraitPoly(draw,points,color){
+ const ys=points.map(p=>p[1]),lo=Math.min(...ys),hi=Math.max(...ys);
+ for(let y=lo;y<hi;y++){
+  const edges=[];
+  for(let i=0;i<points.length;i++){
+   const a=points[i],b=points[(i+1)%points.length];
+   if((a[1]<=y+.5&&b[1]>y+.5)||(b[1]<=y+.5&&a[1]>y+.5))edges.push(a[0]+(y+.5-a[1])*(b[0]-a[0])/(b[1]-a[1]));
+  }
+  edges.sort((a,b)=>a-b);
+  for(let i=0;i+1<edges.length;i+=2){const x=Math.ceil(edges[i]-.5),end=Math.ceil(edges[i+1]-.5);if(end>x)draw(x,y,end-x,1,color);}
+ }
+}
+function drawCharacterPortrait(c,p,seed,hour,clock=0,animate=false){
+ const a=humanAppearance(p,seed),condition=portraitCondition(p,hour);
+ const memorial=condition==='deceased';
+ const [sd,sk,sh]=a.skinColors,[cd,cl,ch]=a.clothColors;
+ const [hd,hc,hh]=a.stage==='elder'?['#606459','#a9aa97','#d3d2b8']:a.hairColors;
+ const dark='#302e25',eye='#302d27',infant=a.stage==='infant',toddler=a.stage==='toddler',child=a.stage==='child';
+ const younger=infant||toddler||child,elder=a.stage==='elder',mature=a.stage==='mature';
+ const blink=animate&&!memorial&&(clock+p.id*347)%4100<145,closed=blink||condition==='sleeping';
+ const tired=['tired','unwell','hungry','thirsty'].includes(condition),alert=condition==='alert',warm=condition==='engaged';
+ const tint=col=>memorial?portraitMuted(col):col;
+ const r=(x,y,w,h,col)=>{if(w>0&&h>0)rect(c,x,y,w,h,tint(col));};
+ const poly=(pts,col)=>portraitPoly(r,pts,col);
+ // A dark, softly stepped studio backdrop, deliberately unobtrusive behind the face.
+ r(0,0,48,56,'#232e24');r(1,1,46,54,'#394a36');
+ poly([[5,9],[12,3],[35,3],[43,12],[43,45],[35,52],[12,52],[5,45]],'#40553e');
+ poly([[10,10],[17,5],[34,5],[39,12],[39,43],[10,43]],'#4a5c43');
+ for(let y=5;y<53;y+=3)for(let x=4;x<45;x+=3)if((x+y)%7===0&&((x<10||x>37)||y<9))r(x,y,1,1,'#52634a');
+ r(0,0,48,1,'#606d53');r(0,55,48,1,'#1f2c22');r(0,0,1,56,'#56664d');r(47,0,1,56,'#273428');
+ // A swaddled infant has its own silhouette and palette, rather than a miniature adult.
+ if(infant){
+  poly([[14,30],[34,30],[42,41],[42,55],[6,55],[6,41]],cd);
+  poly([[15,33],[33,33],[39,42],[39,55],[9,55],[9,43]],cl);
+  poly([[11,39],[35,35],[38,40],[15,49],[11,49]],ch);
+  poly([[12,14],[18,9],[30,9],[36,14],[38,25],[34,34],[14,34],[10,25]],dark);
+  poly([[13,16],[19,11],[29,11],[35,16],[36,25],[32,32],[16,32],[12,26]],sd);
+  poly([[15,15],[20,12],[28,12],[34,17],[34,26],[30,31],[18,31],[14,26]],sk);
+  r(16,17,6,3,sh);r(18,11,12,3,hc);r(20,10,7,2,hh);
+  r(17,23,5,1,eye);r(27,23,5,1,eye);if(!closed){r(18,22,2,2,eye);r(28,22,2,2,eye);}
+  r(23,27,2,1,sd);r(22,29,4,1,sd);
+  return;
+ }
+ // Younger people have rounder faces, elders a narrower jaw; the inherited build and feature traits stay visible.
+ const center=24,halfw=toddler?11:child?10:11+a.build-(a.feature===2?1:0),top=toddler?13:child?10:8;
+ const L=center-halfw,R=center+halfw,chin=toddler?39:child?38:39,eyeY=top+14;
+ const jaw=younger?6:elder?6:a.feature===1?8:a.feature===2?6:a.build?8:7;
+ // Hair silhouette behind the face. Styles are the same six styles used by the map sprites.
+ if(a.style===3||a.style===4){
+  const bottom=a.style===4?46:42;
+  poly([[L-3,top+2],[L,top-3],[R,top-3],[R+3,top+2],[R+4,bottom-5],[R,bottom],[L-1,bottom],[L-4,bottom-4]],dark);
+  poly([[L-2,top+2],[L+1,top-2],[R-1,top-2],[R+2,top+3],[R+3,bottom-5],[R-1,bottom-1],[L,bottom-1],[L-3,bottom-5]],hc);
+  r(L-2,top+8,2,bottom-top-13,hh);r(R+1,top+11,1,bottom-top-15,hd);r(L-1,bottom-5,2,3,hd);
+ }
+ if(a.style===5){
+  poly([[18,3],[21,1],[28,1],[31,4],[30,9],[18,9],[17,6]],dark);
+  r(20,3,9,5,hc);r(20,3,5,2,hh);r(28,5,2,3,hd);
+ }
+ // Clothing with woven trim, shoulder folds and the same palette as the full character sprite.
+ const shoulder=toddler?12:child?9:a.build?3:6,neckY=chin-2;
+ poly([[shoulder,49],[shoulder+5,44],[17,41],[31,41],[43-shoulder,44],[48-shoulder,49],[48-shoulder,55],[shoulder,55]],dark);
+ poly([[shoulder+1,50],[shoulder+6,45],[18,42],[30,42],[42-shoulder,45],[47-shoulder,50],[47-shoulder,55],[shoulder+1,55]],cl);
+ poly([[shoulder+1,50],[shoulder+6,45],[17,43],[19,47],[shoulder+4,54],[shoulder+1,54]],ch);
+ poly([[31,43],[42-shoulder,45],[47-shoulder,51],[47-shoulder,55],[35,55]],cd);
+ r(shoulder+4,52,2,4,cd);r(43-shoulder,52,2,4,cd);
+ // Neck, garment collar and stitching.
+ r(19,neckY,10,8,sd);r(20,neckY+1,5,7,sk);r(20,neckY+4,3,2,sh);
+ poly([[15,42],[18,41],[24,46],[30,41],[33,43],[24,49]],cd);
+ poly([[16,42],[18,42],[24,47],[30,42],[32,42],[24,50]],ch);r(23,48,2,7,cd);r(24,49,1,1,'#c0a77a');
+ if(a.feature%2===1){r(13,51,4,1,ch);r(14,52,2,1,cd);}
+ // Outline, ears, face and directional portrait lighting.
+ poly([[L,top+4],[L+4,top],[R-4,top],[R,top+4],[R+1,top+13],[R+1,chin-8],[24+jaw,chin-2],[24+4,chin],[24-4,chin],[24-jaw,chin-2],[L-1,chin-8],[L-1,top+13]],dark);
+ r(L-3,eyeY-1,4,7,sd);r(L-2,eyeY,2,4,sk);r(R,eyeY-1,3,7,sd);r(R,eyeY,1,4,sk);
+ poly([[L+1,top+4],[L+5,top+1],[R-5,top+1],[R-1,top+4],[R,eyeY],[R,chin-9],[24+jaw-1,chin-3],[28,chin-1],[20,chin-1],[24-jaw+1,chin-3],[L,chin-9],[L,eyeY]],sd);
+ poly([[L+2,top+5],[L+5,top+2],[R-6,top+2],[R-2,top+6],[R-2,chin-10],[24+jaw-3,chin-4],[27,chin-2],[21,chin-2],[24-jaw+2,chin-4],[L+1,chin-10],[L+1,eyeY]],sk);
+ poly([[L+4,top+6],[L+7,top+4],[24,top+4],[26,top+9],[20,eyeY-2],[L+3,eyeY-2]],sh);
+ r(L+3,eyeY+4,4,2,sh);r(25,eyeY+2,2,1,sh);
+ poly([[R-3,eyeY+2],[R-2,eyeY+7],[24+jaw-3,chin-5],[26,chin-3],[26,chin-5],[R-5,eyeY+5]],sd);
+ // Brows, eye shapes, small nose planes and mouth state. No status changes the base facial geometry.
+ const left=15+(toddler?0:a.build?0:1),right=28-(toddler?0:a.build?0:1),ew=younger?5:4+(a.feature===2?1:0),ey=eyeY;
+ const browY=ey-(alert?4:3);
+ if(!younger){r(left-1,browY,ew+2,1,hc);r(right-1,browY,ew+2,1,hc);if(tired){r(left,browY+1,2,1,hc);r(right+ew-2,browY+1,2,1,hc);}}
+ if(closed){
+  r(left,ey+1,ew,1,eye);r(right,ey+1,ew,1,eye);
+ }else{
+  r(left,ey,ew,alert?3:2,'#e7ddbb');r(right,ey,ew,alert?3:2,'#e7ddbb');
+  r(left+1,ey,2,2,eye);r(right+1,ey,2,2,eye);
+  if(!tired){r(left+1,ey,1,1,'#b0ad89');r(right+1,ey,1,1,'#b0ad89');}
+  if(tired){r(left,ey+2,ew,1,sd);r(right,ey+2,ew,1,sd);r(left+1,ey,ew-1,1,eye);r(right+1,ey,ew-1,1,eye);}
+ }
+ const noseWidth=a.feature===1?3:2,noseLength=a.feature===2?5:4;
+ r(23,ey+2,noseWidth,noseLength,sh);r(23+noseWidth,ey+3,1,noseLength-1,sd);r(a.feature===1?21:22,ey+6,a.feature===1?5:4,1,sd);
+ const mouthY=chin-5,mouthW=a.feature===2?5:4;
+ if(warm&&!closed){r(22,mouthY,mouthW,1,'#805345');r(21,mouthY-1,1,2,sd);r(22+mouthW,mouthY-1,1,2,sd);}
+ else if(alert&&!closed){r(23,mouthY-1,3,3,sd);r(24,mouthY,1,1,dark);}
+ else{r(22,mouthY,mouthW,1,'#805345');if(!tired&&!memorial)r(23,mouthY+1,2,1,sh);}
+ if(a.feature===3&&p.sex==='man'&&!younger&&a.stage!=='teen'){r(L+2,ey+8,2,3,hc);r(R-3,ey+8,2,3,hc);r(20,chin-3,8,2,hc);r(19,chin-4,2,1,hc);r(27,chin-4,2,1,hc);}
+ if(mature||elder){r(L+3,ey+3,3,1,sd);r(R-5,ey+3,3,1,sd);r(20,top+8,7,1,sd);}
+ if(elder){r(18,top+10,5,1,sd);r(27,top+10,5,1,sd);r(19,chin-7,1,3,sd);r(29,chin-7,1,3,sd);}
+ // Crown and locks, preserving distinctly identifiable silhouettes.
+ let crown=[[L-1,top+8],[L-2,top+3],[L+1,top-2],[L+6,top-4],[R-5,top-4],[R-1,top-1],[R+2,top+3],[R+1,top+8],[R-2,top+6],[L+3,top+6],[L+2,top+10]];
+ if(a.style===1)crown=[[L-2,top+7],[L-1,top+1],[L+3,top-3],[R-6,top-4],[R,top-2],[R+2,top+3],[R+1,top+10],[R-2,top+9],[R-4,top+4],[L+4,top+7],[L+1,top+10]];
+ if(a.style===2)crown=[[L-2,top+7],[L-2,top],[L+2,top-3],[L+6,top-2],[L+9,top-4],[R-5,top-3],[R,top-4],[R+2,top],[R+2,top+7],[R-2,top+8],[R-6,top+4],[L+6,top+6],[L+1,top+9]];
+ if(a.style===3||a.style===4)crown=[[L-2,top+12],[L-2,top+2],[L+2,top-2],[L+7,top-4],[R-6,top-4],[R-1,top-2],[R+2,top+2],[R+1,top+14],[R-2,top+10],[R-5,top+5],[25,top+3],[L+5,top+7],[L+1,top+12]];
+ poly(crown,hd);
+ poly([[L+1,top+1],[L+5,top-2],[R-6,top-3],[R-2,top-1],[R,top+3],[R-6,top+3],[L+4,top+5],[L+1,top+7]],hc);
+ r(L+5,top-1,Math.max(5,R-L-12),2,hh);r(L+3,top+1,5,1,hh);r(R-4,top+1,2,3,hd);
+ if(a.style===2){r(L+1,top-2,3,3,hc);r(L+8,top-4,3,2,hh);r(R-5,top-3,3,3,hc);r(L+2,top+3,2,2,hh);}
+ if(a.style===3||a.style===4){r(L-1,top+8,2,13,hc);r(L-1,top+8,1,8,hh);r(R-1,top+9,2,13,hd);}
+ if(mature){r(L+1,top+8,1,5,'#b1a99a');r(R-1,top+8,1,5,'#8d9185');}
+ if(elder){r(L+4,top,8,1,hh);r(R-4,top+3,1,4,'#d3d2b8');}
+}
+const portraitRenderKeys=new WeakMap();
+let lastPortraitPaint=-Infinity,peopleMarkupCache=null;
+function paintCharacterPortraits(force=false){
+ if(!force&&page!==1)return;
+ const people=new Map(world.humans.map(p=>[p.id,p]));
+ const animate=running&&!humanMotionPreference.matches;
+ for(const c of document.querySelectorAll('[data-portrait]')){
+  if(!force&&!c.getClientRects().length)continue;
+  const p=people.get(Number(c.dataset.portrait));if(!p)continue;
+  const a=humanAppearance(p,world.seed),condition=portraitCondition(p,world.hour);
+  const blink=animate&&p.alive&&(animationClock+p.id*347)%4100<145;
+  const key=[world.seed,p.id,a.stage,a.skin,a.hair,a.cloth,a.style,a.build,a.feature,p.sex,condition,blink].join('/');
+  if(portraitRenderKeys.get(c)===key)continue;
+  drawCharacterPortrait(c.getContext('2d'),p,world.seed,world.hour,animationClock,animate);
+  portraitRenderKeys.set(c,key);
+ }
+}
+function portraitDossier(p){
+ const condition=portraitCondition(p,world.hour),name=esc(p.name);
+ return '<div class="portrait-dossier"><canvas class="portrait-detail" width="48" height="56" data-portrait="'+p.id+'" role="img" aria-label="Pixel portrait of '+name+'"></canvas><div class="portrait-dossier-info"><span class="portrait-condition" data-condition="'+condition+'">'+portraitConditionLabels[condition]+'</span><strong>'+esc(p.alive?p.action:'Archived record')+'</strong><span>'+esc(p.alive?p.goal:'No longer living')+'</span></div></div>';
+}
+
 function familyRecord(p){
  const names=ids=>ids.map(id=>world.humans.find(q=>q.id===id)?.name||'Unknown').join(' · ');
  const children=world.humans.filter(q=>lineageParents(q).includes(p.id));
@@ -777,15 +945,15 @@ function familyRecord(p){
  const row=(label,value)=>'<div class="metric" style="align-items:flex-start;gap:10px"><span>'+label+'</span><span style="max-width:61%;text-align:right;overflow-wrap:anywhere">'+esc(value)+'</span></div>';
  return '<div class="worldnote"><h3 style="margin:0 0 9px;font-size:14px">Family record</h3>'+row('Generation',generation)+row('Life stage',humanAppearance(p,world.seed).stage)+row('Age',age)+row('Lifespan potential',Math.round(p.life)+' years')+(lineageParents(p).length?row('Parents',names(lineageParents(p))):row('Origin','Founder'))+row('Children',children.length?children.map(q=>q.name).join(' · '):'None yet')+(pregnancy&&p.alive?row('Expecting a child',Math.max(0,Math.ceil((pregnancy.dueHour-world.hour)/24))+' days remaining'):'')+'</div>';
 }
-function renderInspector(){let p=selected?.type==='person'?world.humans.find(p=>p.id===selected.id):null,a=selected?.type==='animal'?world.animals.find(a=>a.id===selected.id):null;if(p){$('inspectorTitle').textContent=p.name;$('inspector').innerHTML='<p class="body-copy">'+esc(p.alive?p.goal:'Deceased')+'</p><div class="worldnote">'+metric('Health',p.health)+metric('Energy',p.energy)+metric('Nourishment',100-p.hunger)+metric('Hydration',100-p.thirst)+'<div class="metric"><span>Curiosity</span><span>'+fmt(p.curiosity*100)+'%</span></div><div class="metric"><span>Companion trust</span><span>'+fmt(p.relation)+'%</span></div><div class="metric"><span>Inventory</span><span>'+Object.values(p.inventory).reduce((a,b)=>a+b,0).toFixed(1)+' units</span></div><p class="body-copy">'+esc(p.memories[0]?.detail||'No recorded memory yet.')+'</p></div>'+familyRecord(p)}
+function renderInspector(){let p=selected?.type==='person'?world.humans.find(p=>p.id===selected.id):null,a=selected?.type==='animal'?world.animals.find(a=>a.id===selected.id):null;if(p){$('inspectorTitle').textContent=p.name;$('inspector').innerHTML=portraitDossier(p)+'<div class="worldnote">'+metric('Health',p.health)+metric('Energy',p.energy)+metric('Nourishment',100-p.hunger)+metric('Hydration',100-p.thirst)+'<div class="metric"><span>Curiosity</span><span>'+fmt(p.curiosity*100)+'%</span></div><div class="metric"><span>Companion trust</span><span>'+fmt(p.relation)+'%</span></div><div class="metric"><span>Inventory</span><span>'+Object.values(p.inventory).reduce((a,b)=>a+b,0).toFixed(1)+' units</span></div><p class="body-copy">'+esc(p.memories[0]?.detail||'No recorded memory yet.')+'</p></div>'+familyRecord(p)}
 else if(a){let s=species[a.species];$('inspectorTitle').textContent=s.name;$('inspector').innerHTML='<p class="body-copy">'+esc(s.role)+' · Generation '+a.generation+'</p>'+metric('Energy',a.energy)+'<div class="metric"><span>Limbs</span><span>'+a.traits.limbs+'</span></div><div class="metric"><span>Movement speed</span><span>'+a.traits.speed.toFixed(2)+'</span></div><div class="metric"><span>Body size</span><span>'+a.traits.size.toFixed(2)+'</span></div>'}
 else{$('inspectorTitle').textContent='Selected inhabitant';$('inspector').innerHTML='<p class="body-copy">Select an individual to inspect their current state.</p>'}}
 function renderChart(){let c=$('chart'),g=c.getContext('2d'),ts=world.trends.slice(-60);g.clearRect(0,0,c.width,c.height);let max=Math.max(10,...ts.map(x=>x.animals),world.animals.length);g.strokeStyle='#405344';g.fillStyle='#a5b6a9';g.font='12px system-ui';for(let i=0;i<4;i++){let y=12+i*43;g.beginPath();g.moveTo(36,y);g.lineTo(594,y);g.stroke();g.fillText(Math.round(max*(1-i/3)),2,y+4)}if(!ts.length){g.fillText('Population history collects after day one.',58,80);return}g.strokeStyle='#b9d39b';g.lineWidth=2;g.beginPath();ts.forEach((t,i)=>{let x=36+(ts.length===1?0:i/(ts.length-1)*558),y=141-t.animals/max*129;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();if(ts.length===1){g.fillStyle='#b9d39b';g.fillRect(34,139-ts[0].animals/max*129,5,5)}}
 function renderObservatory(){$('humanBirthCount').textContent=world.births||0;$('humanGenerationCount').textContent=Math.max(0,...world.humans.map(lineageGeneration));let counts=species.map((s,i)=>world.animals.filter(a=>a.species===i));$('speciesCount').textContent=counts.filter(x=>x.length).length;$('genCount').textContent=Math.max(0,...world.animals.map(a=>a.generation));$('speciesList').innerHTML=species.map((s,i)=>'<button class="species-row" data-species="'+i+'"><span class="swatch" style="background:'+s.color+'">'+(s.role==='predator'?'◆':'◇')+'</span><div><strong>'+esc(s.name)+'</strong><p>'+esc(s.role)+' · '+esc(s.habitat)+'</p></div><span class="count">'+counts[i].length+'</span></button>').join('');let s=species[selectedSpecies],a=counts[selectedSpecies];$('speciesDetail').innerHTML='<div class="worldnote"><h3>'+esc(s.name)+'</h3><div class="metric"><span>Diet</span><span>'+esc(s.food)+'</span></div><div class="metric"><span>Mean movement speed</span><span>'+(a.length?(a.reduce((n,e)=>n+e.traits.speed,0)/a.length).toFixed(2):'—')+'</span></div><div class="metric"><span>Generations</span><span>'+(a.length?Math.max(...a.map(e=>e.generation)):'Extinct')+'</span></div><div class="metric"><span>Limb variants</span><span>'+([...new Set(a.map(e=>e.traits.limbs))].sort().join(', ')||'—')+'</span></div></div>';drawOverview();renderChart()}
 function renderUI(){let h=world.hour;$('calendar').textContent='Year '+Math.floor(h/8760)+' · Day '+(Math.floor(h/24)%365+1);$('clock').textContent=String(h%24).padStart(2,'0')+':00 · '+world.weather;$('statusDot').classList.toggle('paused',!running);$('statusText').textContent=running?'Local simulation running':'Local simulation paused';$('toggle').textContent=running?'Pause':'Resume';window.emeraldTerminalReadout?.();$('humans').textContent=world.humans.filter(p=>p.alive).length;$('animals').textContent=world.animals.length;$('shelters').textContent=world.structures.length;$('discoveryCount').textContent=world.discoveries.length;$('envNote').textContent=world.weather+' · '+species.filter((s,i)=>world.animals.some(a=>a.species===i)).length+' living species · '+(h%24>=6&&h%24<20?'Daylight':'Night');
-$('people').innerHTML=world.humans.map(p=>'<button class="person '+(selected?.type==='person'&&selected.id===p.id?'selected':'')+'" data-person="'+p.id+'"><canvas class="portrait" width="20" height="22" data-portrait="'+p.id+'"></canvas><span class="person-text"><b>'+esc(p.name)+'</b><small>'+esc(p.alive?p.action:'Deceased')+'</small></span></button>').join('');document.querySelectorAll('[data-portrait]').forEach(c=>{let p=world.humans.find(p=>p.id===Number(c.dataset.portrait));humanSprite(c.getContext('2d'),10,12,p)});renderInspector();if(page===0)renderArchive();if(page===2)renderObservatory();const active=document.querySelectorAll('.screen')[page];document.querySelector('.track-wrap').style.height=active.offsetHeight+'px'}
+const peopleMarkup=world.humans.map(p=>'<button class="person '+(selected?.type==='person'&&selected.id===p.id?'selected':'')+'" data-person="'+p.id+'"><canvas class="portrait" width="48" height="56" data-portrait="'+p.id+'" aria-hidden="true"></canvas><span class="person-text"><b>'+esc(p.name)+'</b><small>'+esc(p.alive?p.action:'Deceased')+'</small></span></button>').join('');if(peopleMarkupCache!==peopleMarkup){$('people').innerHTML=peopleMarkup;peopleMarkupCache=peopleMarkup}renderInspector();paintCharacterPortraits(true);if(page===0)renderArchive();if(page===2)renderObservatory();const active=document.querySelectorAll('.screen')[page];document.querySelector('.track-wrap').style.height=active.offsetHeight+'px'}
 function advance(n){ensureHumanMotion();for(let i=0;i<n;i++){world.step();commitHumanMotion()}dirty=true}
-function loop(now){let secs=Math.max(0,Math.min(1,(now-last)/1000));last=now;if(running){animationClock+=secs*1000;acc+=secs*speed;let n=Math.min(48,Math.floor(acc));if(n){advance(n);acc-=n}}if(page===1&&(dirty||running&&!humanMotionPreference.matches&&now-lastAnimatedMap>=33&&canvas.clientWidth>0&&canvas.clientHeight>0)){lastAnimatedMap=now;draw()}if(now-lastUI>800){lastUI=now;renderUI()}requestAnimationFrame(loop)}
+function loop(now){let secs=Math.max(0,Math.min(1,(now-last)/1000));last=now;if(running){animationClock+=secs*1000;acc+=secs*speed;let n=Math.min(48,Math.floor(acc));if(n){advance(n);acc-=n}}if(page===1&&(dirty||running&&!humanMotionPreference.matches&&now-lastAnimatedMap>=33&&canvas.clientWidth>0&&canvas.clientHeight>0)){lastAnimatedMap=now;draw()}if(now-lastUI>800){lastUI=now;renderUI()}else if(page===1&&running&&!humanMotionPreference.matches&&now-lastPortraitPaint>=115){lastPortraitPaint=now;paintCharacterPortraits()}requestAnimationFrame(loop)}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>setPage(Number(b.dataset.page))));$('archiveTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));renderArchive()});$('people').addEventListener('click',e=>{const b=e.target.closest('[data-person]');if(b)selectPerson(Number(b.dataset.person))});$('speciesList').addEventListener('click',e=>{const b=e.target.closest('[data-species]');if(b){selectedSpecies=Number(b.dataset.species);renderObservatory()}});$('overviewMap').addEventListener('click',e=>{let r=e.currentTarget.getBoundingClientRect();cam={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};dirty=true;setPage(1)});
 $('toggle').onclick=()=>{running=!running;if(!running)settleHumanMotion();dirty=true;renderUI()};$('speed').onchange=e=>{speed=Number(e.target.value);acc=0};$('step').onclick=()=>{running=false;settleHumanMotion();advance(1);renderUI()};$('center').onclick=()=>{let p=world.humans.find(p=>p.alive)||world.humans[0];selectPerson(p.id)};function zoomBy(f){zoom=clamp(zoom*f,.45,3.5);dirty=true}$('zoomIn').onclick=()=>zoomBy(1.25);$('zoomOut').onclick=()=>zoomBy(.8);
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('mapFrame').requestFullscreen();}catch{notify('Fullscreen unavailable in this browser')}};document.addEventListener('fullscreenchange',()=>{dirty=true});new ResizeObserver(()=>{dirty=true}).observe(canvas);
