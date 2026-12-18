@@ -7,6 +7,7 @@
 - [x] Local simulation prototype
 - [x] Room-inspired interface and archive controls
 - [x] Initial mobile support (testing pending)
+- [x] Windowless room styling and live wall instruments (testing pending)
 - [ ] Seamless panoramic pixel-art room
 - [ ] Physical animations and ambient lighting/audio
 - [ ] Historical snapshots and replay
