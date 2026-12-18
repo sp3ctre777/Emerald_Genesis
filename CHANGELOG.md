@@ -2,6 +2,17 @@
 Newest versions first. Update this file with every release.
 Dates below are recorded development dates, not verified deployment dates.
 
+## v0.5.1 — Camera & Interaction Refinement
+
+- Four-direction edge panning with stationary center and retained camera position.
+- Anchor dialogs near entry controls and restore focus on close.
+- Live browser testing pending.
+
+## v0.5 — Room-first Experience
+
+- Smaller physical monitor with focus mode, decorative shelving and plants.
+- Mouse parallax prototype, superseded by edge panning in v0.5.1.
+
 ## v0.4.2 — The Physical Desk
 
 Commit 30f4842a113b815c5a7d326999e1f1187d92946d
